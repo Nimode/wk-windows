@@ -1,0 +1,75 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Local env files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Testing
+coverage
+logs/
+browserstack-artifacts/
+
+# Turbo
+.turbo
+
+# Vercel
+.vercel
+
+# Build Outputs
+.next/
+out/
+build
+dist
+.source
+
+# Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Misc
+.DS_Store
+
+# Kaneo CLI login used by `pnpm --filter @kaneo/cli dev`
+.kaneo-dev/
+*.pem
+
+# DB
+*.db
+
+# Cache
+.cache/
+
+# Local worktrees
+.worktrees/
+
+# Overrides
+compose.override.yml
+
+# IntelliJ IDE
+.idea
+
+# TanStack Router generated cache
+apps/web/.tanstack/
+.pi/
+.superpowers/
+
+# TypeScript incremental build state
+*.tsbuildinfo
+.vitest/
+
+# WK Windows Desktop Build Outputs
+dist-windows/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/binaries/*.exe
+apps/desktop/src-tauri/resources/web-dist/
+apps/desktop/src-tauri/resources/drizzle/
+apps/desktop/src-tauri/resources/pglite/
