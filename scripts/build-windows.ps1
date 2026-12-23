@@ -23,7 +23,8 @@ Assert-Tool "bun" "请在 PowerShell 运行: powershell -c `"irm bun.sh/install.
 Assert-Tool "cargo" "请安装 Rust (MSVC 工具链): https://rustup.rs/"
 
 Write-Host "`n[1/5] 安装工作区依赖..." -ForegroundColor Green
-pnpm install --no-frozen-lockfile
+pnpm install --frozen-lockfile
+if ($LASTEXITCODE -ne 0) { throw "依赖安装失败 (pnpm install)" }
 
 Write-Host "`n[2/5] 编译内部共享库与前端界面 (@kaneo/web)..." -ForegroundColor Green
 # sidecar (apps/api) imports @kaneo/email, @kaneo/importers, @kaneo/mcp,
@@ -75,6 +76,7 @@ if (-not (Test-Path $SidecarOut)) {
 
 Write-Host "`n[5/5] 使用 Tauri v2 打包 Windows 安装程序 (.exe)..." -ForegroundColor Green
 pnpm --filter @wk/desktop build:win
+if ($LASTEXITCODE -ne 0) { throw "Tauri 打包失败 (@wk/desktop build:win)" }
 
 $OutDir = Join-Path $RepoRoot "dist-windows"
 if (Test-Path $OutDir) { Remove-Item -Recurse -Force $OutDir }
