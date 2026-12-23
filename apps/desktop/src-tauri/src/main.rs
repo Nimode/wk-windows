@@ -240,6 +240,18 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+fn set_splash_status(window_handle: &AppHandle, message: &str) {
+    if let Some(window) = window_handle.get_webview_window("main") {
+        if let Ok(json_msg) = serde_json::to_string(message) {
+            let js = format!(
+                "const el = document.getElementById('status-text'); if (el) el.textContent = {};",
+                json_msg
+            );
+            let _ = window.eval(&js);
+        }
+    }
+}
+
 fn main() {
     let app = tauri::Builder::default()
         .manage(Mutex::new(SidecarState {
@@ -256,6 +268,8 @@ fn main() {
             let origin = format!("http://127.0.0.1:{}", port);
             let data_dir = resolve_wk_data_dir(&handle);
             let _ = std::fs::create_dir_all(&data_dir);
+            let log_path = data_dir.join("sidecar.log");
+            let mut startup_error: Option<String> = None;
 
             if let Some(sidecar_path) = locate_sidecar_binary(&handle) {
                 let mut cmd = Command::new(&sidecar_path);
@@ -275,7 +289,7 @@ fn main() {
                 match std::fs::OpenOptions::new()
                     .create(true)
                     .append(true)
-                    .open(data_dir.join("sidecar.log"))
+                    .open(&log_path)
                 {
                     Ok(log_file) => {
                         if let Ok(err_file) = log_file.try_clone() {
@@ -309,24 +323,37 @@ fn main() {
                 #[cfg(windows)]
                 cmd.creation_flags(CREATE_NO_WINDOW);
 
-                if let Ok(mut child) = cmd.spawn() {
-                    let stdin = child.stdin.take();
-                    #[cfg(windows)]
-                    let job_handle = bind_child_to_windows_job_object(&child);
-
-                    if let Ok(mut guard) = handle.state::<Mutex<SidecarState>>().lock() {
-                        guard.stdin = stdin;
-                        guard.child = Some(child);
+                match cmd.spawn() {
+                    Ok(mut child) => {
+                        let stdin = child.stdin.take();
                         #[cfg(windows)]
-                        {
-                            guard.job_handle = job_handle;
+                        let job_handle = bind_child_to_windows_job_object(&child);
+
+                        if let Ok(mut guard) = handle.state::<Mutex<SidecarState>>().lock() {
+                            guard.stdin = stdin;
+                            guard.child = Some(child);
+                            #[cfg(windows)]
+                            {
+                                guard.job_handle = job_handle;
+                            }
                         }
                     }
+                    Err(err) => {
+                        startup_error = Some(format!("无法启动本地服务进程：{}", err));
+                    }
                 }
+            } else {
+                startup_error = Some("未找到本地服务程序 (wk-sidecar.exe)，请尝试重新安装。".to_string());
             }
 
             let window_handle = handle.clone();
+            let log_path_display = clean_windows_path(&log_path);
             std::thread::spawn(move || {
+                if let Some(err_msg) = startup_error {
+                    set_splash_status(&window_handle, &err_msg);
+                    return;
+                }
+
                 let start = Instant::now();
                 let timeout = Duration::from_secs(120);
                 while start.elapsed() < timeout {
@@ -337,14 +364,43 @@ fn main() {
                         }
                         return;
                     }
+
+                    let exited_status = window_handle
+                        .state::<Mutex<SidecarState>>()
+                        .lock()
+                        .ok()
+                        .and_then(|mut guard| {
+                            guard
+                                .child
+                                .as_mut()
+                                .and_then(|child| child.try_wait().ok().flatten())
+                        });
+
+                    if let Some(status) = exited_status {
+                        let code_text = status
+                            .code()
+                            .map(|c| c.to_string())
+                            .unwrap_or_else(|| "未知".to_string());
+                        set_splash_status(
+                            &window_handle,
+                            &format!(
+                                "本地服务启动失败（退出码 {}），请查看日志：{}",
+                                code_text, log_path_display
+                            ),
+                        );
+                        return;
+                    }
+
                     std::thread::sleep(Duration::from_millis(120));
                 }
 
-                if let Some(window) = window_handle.get_webview_window("main") {
-                    let _ = window.eval(
-                        "const el = document.getElementById('status-text'); if (el) el.textContent = '本地服务启动超时，请关闭窗口后重试。';",
-                    );
-                }
+                set_splash_status(
+                    &window_handle,
+                    &format!(
+                        "本地服务启动超时，请查看日志或关闭窗口后重试：{}",
+                        log_path_display
+                    ),
+                );
             });
 
             Ok(())

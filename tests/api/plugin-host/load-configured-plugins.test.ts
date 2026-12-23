@@ -81,6 +81,13 @@ describe("loadConfiguredPlugins", () => {
     ).toEqual([]);
   });
 
+  it("skips built-in plugins when officialBaseDir is null or running as compiled sidecar", async () => {
+    expect(await loadConfiguredPlugins({ officialBaseDir: null })).toEqual([]);
+
+    vi.stubEnv("WK_RUN_SERVER", "true");
+    expect(await loadConfiguredPlugins()).toEqual([]);
+  });
+
   it("loads official plugins before config plugins", async () => {
     const officialBaseDir = await officialGantt();
     await configWithPlugin({});

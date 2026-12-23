@@ -11,9 +11,19 @@ import type { LoadedPlugin } from "../types";
 
 const API_DIR = dirname(fileURLToPath(import.meta.url));
 
+function resolveDefaultOfficialBaseDir(): string | null {
+  if (
+    process.env.WK_RUN_SERVER === "true" ||
+    /[/\\](?:\$bunfs|~BUN)(?:[/\\]|$)/i.test(API_DIR)
+  ) {
+    return null;
+  }
+  return API_DIR;
+}
+
 export async function loadConfiguredPlugins({
-  officialBaseDir = API_DIR,
-}: { officialBaseDir?: string } = {}): Promise<LoadedPlugin[]> {
+  officialBaseDir = resolveDefaultOfficialBaseDir(),
+}: { officialBaseDir?: string | null } = {}): Promise<LoadedPlugin[]> {
   if (process.env.DISABLE_PLUGINS === "true") {
     console.log("🧩 Plugins are disabled (DISABLE_PLUGINS=true)");
     return [];
