@@ -1,5 +1,4 @@
 import * as Sentry from "@sentry/node";
-import { nodeProfilingIntegration } from "@sentry/profiling-node";
 import { readAppVersion } from "./app-version";
 import { isSensitiveOutboundRequest } from "./utils/sensitive-outbound";
 
@@ -15,6 +14,9 @@ const profilesSampleRate = parseSampleRate(
 );
 
 if (process.env.SENTRY_DSN) {
+  const { nodeProfilingIntegration } = await import(
+    "@sentry/profiling-node"
+  );
   Sentry.init({
     dsn: process.env.SENTRY_DSN,
     environment:

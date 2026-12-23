@@ -270,9 +270,26 @@ fn main() {
                     .env("KANEO_CLIENT_URL", &origin)
                     .env("CORS_ORIGINS", &origin)
                     .env("WK_DATA_DIR", clean_windows_path(&data_dir))
-                    .stdin(Stdio::piped())
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null());
+                    .stdin(Stdio::piped());
+                // Keep sidecar output for diagnosis instead of discarding it.
+                match std::fs::OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(data_dir.join("sidecar.log"))
+                {
+                    Ok(log_file) => {
+                        if let Ok(err_file) = log_file.try_clone() {
+                            cmd.stdout(Stdio::from(log_file))
+                                .stderr(Stdio::from(err_file));
+                        } else {
+                            cmd.stdout(Stdio::from(log_file))
+                                .stderr(Stdio::null());
+                        }
+                    }
+                    Err(_) => {
+                        cmd.stdout(Stdio::null()).stderr(Stdio::null());
+                    }
+                }
 
                 if let Some(res_root) = locate_resources_root(&handle) {
                     cmd.env(
@@ -311,7 +328,7 @@ fn main() {
             let window_handle = handle.clone();
             std::thread::spawn(move || {
                 let start = Instant::now();
-                let timeout = Duration::from_secs(30);
+                let timeout = Duration::from_secs(120);
                 while start.elapsed() < timeout {
                     if is_sidecar_ready(port) {
                         if let Some(window) = window_handle.get_webview_window("main") {
