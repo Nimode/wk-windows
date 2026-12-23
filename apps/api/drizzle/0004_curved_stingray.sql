@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS "invitation" (
 	"expires_at" timestamp NOT NULL,
 	"inviter_id" text NOT NULL
 );
-
+--> statement-breakpoint
 -- Create team_member table if it doesn't exist
 CREATE TABLE IF NOT EXISTS "team_member" (
 	"id" text PRIMARY KEY NOT NULL,
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS "team_member" (
 	"user_id" text NOT NULL,
 	"created_at" timestamp
 );
-
+--> statement-breakpoint
 -- Create team table if it doesn't exist
 CREATE TABLE IF NOT EXISTS "team" (
 	"id" text PRIMARY KEY NOT NULL,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS "team" (
 	"created_at" timestamp NOT NULL,
 	"updated_at" timestamp
 );
-
+--> statement-breakpoint
 -- Add unique constraint for workspace_member (needed for UPSERT)
 -- This needs to be done before the INSERT with ON CONFLICT.
 DO $$
@@ -46,7 +46,7 @@ BEGIN
         UNIQUE ("workspace_id", "user_id");
     END IF;
 END $$;
-
+--> statement-breakpoint
 -- Add foreign key constraints idempotently
 DO $$
 BEGIN
@@ -69,8 +69,7 @@ BEGIN
         ALTER TABLE "team_member" ADD CONSTRAINT "team_member_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE CASCADE;
     END IF;
 END $$;
-
-
+--> statement-breakpoint
 -- =================================================================
 -- Data Migration: Persist owners and convert pending members to invites
 -- =================================================================
@@ -92,8 +91,7 @@ BEGIN
         );
     END IF;
 END $$;
-
-
+--> statement-breakpoint
 -- Part A: Migrate existing workspace owners to workspace_member roles.
 -- Uses ON CONFLICT to safely handle cases where an owner might already be a member.
 INSERT INTO "workspace_member" (
@@ -118,7 +116,9 @@ WHERE
 ON CONFLICT (workspace_id, user_id)
 DO UPDATE SET
   role = 'owner', -- Ensure owner role is set even if they were a different role before
-  status = 'active'; -- Ensure status is active
+  status = 'active';
+--> statement-breakpoint
+-- Ensure status is active
 
 -- Part B: Migrate existing "pending" workspace_members to the invitation table.
 -- This should happen after Part A so we can correctly assign inviter_id.
@@ -148,7 +148,9 @@ JOIN
   "user" u ON wm.user_id = u.id
 WHERE
   wm.status = 'pending'
-ON CONFLICT DO NOTHING; -- Safely avoid inserting duplicates if the migration runs again
+ON CONFLICT DO NOTHING;
+--> statement-breakpoint
+-- Safely avoid inserting duplicates if the migration runs again
 
 
 -- =================================================================
@@ -191,7 +193,7 @@ BEGIN
         ALTER TABLE "workspace_member" DROP COLUMN "status";
     END IF;
 END $$;
-
+--> statement-breakpoint
 -- Add the unique constraint for workspace slug (idempotently)
 DO $$
 BEGIN

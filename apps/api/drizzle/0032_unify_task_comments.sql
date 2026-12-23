@@ -17,7 +17,7 @@ SELECT
 	"content"
 FROM "comment"
 ON CONFLICT ("id") DO NOTHING;
-
+--> statement-breakpoint
 DELETE FROM "comment" AS "legacy"
 USING "activity" AS "migrated"
 WHERE "migrated"."id" = "legacy"."id"
