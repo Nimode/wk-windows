@@ -49,18 +49,21 @@ New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
 Copy-Item -Recurse -Force (Join-Path $RepoRoot "apps\web\dist\*") (Join-Path $ResDir "web-dist")
 Copy-Item -Recurse -Force (Join-Path $RepoRoot "apps\api\drizzle\*") (Join-Path $ResDir "drizzle")
 
-# 查找 @electric-sql/pglite 编译产物中的 pglite.wasm 与 pglite.data
-$PgliteWasm = Get-ChildItem -Path (Join-Path $RepoRoot "node_modules") -Filter "pglite.wasm" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $PgliteWasm) {
-  $PgliteWasm = Get-ChildItem -Path (Join-Path $RepoRoot "apps\api\node_modules") -Filter "pglite.wasm" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+# PGlite 资源必须与 apps/api 实际依赖的版本一致。node_modules 里同时存在
+# 多个版本（drizzle-orm 的 peer 旧版等），递归找第一个会拿错版本，
+# 运行时报 "Invalid FS bundle size"。直接取 apps/api 自己的依赖目录。
+$PgliteDistDir = Join-Path $RepoRoot "apps\api\node_modules\@electric-sql\pglite\dist"
+if (-not (Test-Path (Join-Path $PgliteDistDir "pglite.wasm"))) {
+  $PgliteDistDir = Join-Path $RepoRoot "node_modules\@electric-sql\pglite\dist"
 }
-if (-not $PgliteWasm) {
-  throw "未能在 node_modules 中定位到 pglite.wasm，请确认 pnpm install 执行成功。"
+foreach ($asset in @("pglite.wasm", "pglite.data", "initdb.wasm")) {
+  $src = Join-Path $PgliteDistDir $asset
+  if (-not (Test-Path $src)) {
+    throw "未找到 PGlite 资源 $src，请确认 pnpm install 执行成功。"
+  }
+  Copy-Item -Force $src (Join-Path $ResDir "pglite\$asset")
+  Write-Host "  PGlite asset: $asset ($((Get-Item $src).Length) bytes)"
 }
-
-$PgliteDistDir = $PgliteWasm.Directory.FullName
-Copy-Item -Force (Join-Path $PgliteDistDir "pglite.wasm") (Join-Path $ResDir "pglite\pglite.wasm")
-Copy-Item -Force (Join-Path $PgliteDistDir "pglite.data") (Join-Path $ResDir "pglite\pglite.data")
 
 Write-Host "`n[4/5] 使用 Bun 编译本地后端单文件引擎 (wk-sidecar)..." -ForegroundColor Green
 $SidecarOut = Join-Path $BinDir "wk-sidecar-x86_64-pc-windows-msvc.exe"

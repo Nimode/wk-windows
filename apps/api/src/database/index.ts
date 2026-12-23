@@ -254,15 +254,15 @@ async function createEmbeddedPglite(): Promise<PGlite> {
 
   if (assetsDir) {
     const wasmBuffer = readFileSync(path.join(assetsDir, "pglite.wasm"));
+    const initdbBuffer = readFileSync(path.join(assetsDir, "initdb.wasm"));
     const dataBuffer = readFileSync(path.join(assetsDir, "pglite.data"));
-    const wasmModule = await WebAssembly.compile(wasmBuffer);
+    const pgliteWasmModule = await WebAssembly.compile(wasmBuffer);
+    const initdbWasmModule = await WebAssembly.compile(initdbBuffer);
     const fsBundle = new Blob([dataBuffer]);
 
     const options: Record<string, unknown> = {
-      dataDir,
-      wasmModule,
-      pgliteWasmModule: wasmModule,
-      initdbWasmModule: wasmModule,
+      pgliteWasmModule,
+      initdbWasmModule,
       fsBundle,
       relaxedDurability: false,
     };

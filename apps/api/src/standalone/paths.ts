@@ -123,6 +123,7 @@ export function getPgliteAssetsDir(): string | null {
     const resolved = path.resolve(trimmed);
     if (
       existsSync(path.join(resolved, "pglite.wasm")) &&
+      existsSync(path.join(resolved, "initdb.wasm")) &&
       existsSync(path.join(resolved, "pglite.data"))
     ) {
       return resolved;
