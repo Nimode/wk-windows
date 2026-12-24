@@ -1,7 +1,6 @@
 import i18n from "i18next";
 import { describe, expect, it } from "vite-plus/test";
 import english from "@i18n/en-US.json";
-import russian from "@i18n/ru-RU.json";
 import type { Notification } from "@/types/notification";
 import {
   getNotificationContent,
@@ -72,7 +71,7 @@ describe("notification display content", () => {
   it("uses localized mixed units for delayed reminders", async () => {
     await i18n.init({
       lng: "en-US",
-      resources: { "en-US": english, "ru-RU": russian },
+      resources: { "en-US": english },
     });
     const message = (leadTimeMinutes: number) =>
       getNotificationContent(
@@ -88,8 +87,5 @@ describe("notification display content", () => {
     expect(message(119)).toBe("Launch is due in 1 hour, 59 minutes");
     expect(message(1441)).toBe("Launch is due in 1 day, 1 minute");
     expect(message(1501)).toBe("Launch is due in 1 day, 1 hour, 1 minute");
-    await i18n.changeLanguage("ru-RU");
-    expect(message(0)).toBe("Скоро истекает срок выполнения задачи «Launch»");
-    expect(message(122)).toMatch(/ 2 часа 2 минуты$/);
   });
 });

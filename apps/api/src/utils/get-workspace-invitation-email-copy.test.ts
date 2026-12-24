@@ -3,18 +3,16 @@ import { getInvitationEmailSubject } from "./get-invitation-email-subject";
 import { getInvitationRoleLabel } from "./get-workspace-invitation-email-copy";
 
 describe("workspace invitation email copy", () => {
-  it("writes the invitation in Danish for a Danish locale", () => {
-    expect(getInvitationEmailSubject("da-DK", "Mette", "Design", "Acme")).toBe(
-      "Mette har inviteret dig til Design på Acme",
+  it("writes the invitation in Chinese for a Chinese locale", () => {
+    expect(getInvitationEmailSubject("zh-CN", "小明", "设计", "WK")).toBe(
+      "小明 邀请你加入 WK 上的 设计",
     );
-    expect(getInvitationRoleLabel("da-DK", "member")).toBe("Medlem");
-    expect(getInvitationRoleLabel("da_DK", "member")).toBe("Medlem");
+    expect(getInvitationRoleLabel("zh-CN", "member")).toBe("成员");
+    expect(getInvitationRoleLabel("zh_CN", "member")).toBe("成员");
   });
 
   it("matches the whole language subtag", () => {
-    expect(getInvitationRoleLabel("dav-KE", "member")).toBe("Member");
-    expect(getInvitationRoleLabel("zh_TW", "member")).toBe(
-      getInvitationRoleLabel("zh-TW", "member"),
-    );
+    expect(getInvitationRoleLabel("zhx-CN", "member")).toBe("Member");
+    expect(getInvitationRoleLabel("da-DK", "member")).toBe("Member");
   });
 });

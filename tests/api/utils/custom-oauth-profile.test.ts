@@ -55,11 +55,11 @@ describe("mapCustomOAuthProfileToUser", () => {
         {
           name: "Jane Doe",
           picture: "https://id.example.com/jane.png",
-          locale: "de",
+          locale: "zh",
         },
         ["name"],
       ),
-    ).toEqual({ name: "Jane Doe", locale: "de" });
+    ).toEqual({ name: "Jane Doe", locale: "zh" });
   });
 
   it("maps a managed picture and locale", () => {
@@ -68,14 +68,14 @@ describe("mapCustomOAuthProfileToUser", () => {
         {
           name: "Jane Doe",
           picture: "https://id.example.com/jane.png",
-          locale: "de",
+          locale: "zh",
         },
         ["image", "locale"],
       ),
     ).toEqual({
       name: "Jane Doe",
       image: "https://id.example.com/jane.png",
-      locale: "de-DE",
+      locale: "zh-CN",
     });
   });
 

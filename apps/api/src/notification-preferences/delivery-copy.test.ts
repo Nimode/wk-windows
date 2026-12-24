@@ -7,11 +7,11 @@ describe("getLocalizedDeliveryContent", () => {
       getLocalizedDeliveryContent(
         "task_assignee_changed",
         { taskTitle: "Fix login" },
-        "de-DE",
+        "zh-CN",
       ),
     ).toEqual({
-      title: "Aufgabe wurde dir zugewiesen",
-      body: 'Dir wurde die Aufgabe "Fix login" zugewiesen',
+      title: "任务已指派给你",
+      body: "你已被指派到任务：Fix login",
     });
   });
 
@@ -26,10 +26,10 @@ describe("getLocalizedDeliveryContent", () => {
 
   it("matches a language-only locale", () => {
     expect(
-      getLocalizedDeliveryContent("task_overdue", { taskTitle: "A" }, "de")
+      getLocalizedDeliveryContent("task_overdue", { taskTitle: "A" }, "zh")
         ?.title,
     ).toBe(
-      getLocalizedDeliveryContent("task_overdue", { taskTitle: "A" }, "de-DE")
+      getLocalizedDeliveryContent("task_overdue", { taskTitle: "A" }, "zh-CN")
         ?.title,
     );
   });
@@ -57,18 +57,16 @@ describe("getLocalizedDeliveryContent", () => {
     ).toBe("Time tracking started on a task");
   });
 
-  it("uses the locale's plural forms for the reminder lead time", () => {
+  it("uses the locale's wording for the reminder lead time", () => {
     const body = (minutes: number) =>
       getLocalizedDeliveryContent(
         "due_date_reminder",
         { taskTitle: "A", leadTimeMinutes: minutes },
-        "ru-RU",
+        "zh-CN",
       )?.body;
-    expect(body(0)).toBe("Скоро истекает срок выполнения задачи «A»");
-    expect(body(60)).toMatch(/ 1 час$/);
-    expect(body(120)).toMatch(/ 2 часа$/);
-    expect(body(300)).toMatch(/ 5 часов$/);
-    expect(body(122)).toMatch(/ 2 часа 2 минуты$/);
+    expect(body(0)).toBe("A 即将到期");
+    expect(body(60)).toBe("A 将在 1 小时 后到期");
+    expect(body(120)).toBe("A 将在 2 小时 后到期");
   });
 
   it.each([
@@ -98,11 +96,11 @@ describe("getLocalizedDeliveryContent", () => {
         getLocalizedDeliveryContent(
           "task_mention",
           { mentionerName, taskTitle: "A" },
-          "de-DE",
+          "zh-CN",
         ),
       ).toEqual({
-        title: "Jemand hat dich erwähnt",
-        body: "Jemand hat dich in „A“ erwähnt",
+        title: "某人 提到了你",
+        body: "某人 在 A 中提到了你",
       });
     },
   );
@@ -112,13 +110,13 @@ describe("getLocalizedDeliveryContent", () => {
       getLocalizedDeliveryContent(
         "task_mention",
         { mentionerName: "Ada", taskTitle: "A" },
-        "de-DE",
+        "zh-CN",
       )?.title,
-    ).toBe("Ada hat dich erwähnt");
+    ).toBe("Ada 提到了你");
     expect(
-      getLocalizedDeliveryContent("task_mention", { taskTitle: "A" }, "ja-JP")
+      getLocalizedDeliveryContent("task_mention", { taskTitle: "A" }, "zh-CN")
         ?.title,
-    ).toBe("ユーザー さんがあなたをメンションしました");
+    ).toBe("某人 提到了你");
     expect(
       getLocalizedDeliveryContent("task_mention", { taskTitle: "A" }, "xx")
         ?.title,
@@ -130,7 +128,7 @@ describe("getLocalizedDeliveryContent", () => {
       getLocalizedDeliveryContent(
         "task_mention",
         { mentionerName: "Ada", taskTitle: null },
-        "de-DE",
+        "zh-CN",
       ),
     ).toBeNull();
   });

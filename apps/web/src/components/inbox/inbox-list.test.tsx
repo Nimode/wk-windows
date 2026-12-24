@@ -8,7 +8,7 @@ import {
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, expect, it, vi } from "vite-plus/test";
-import ru from "@i18n/ru-RU.json";
+import zh from "@i18n/zh-CN.json";
 import type { Notification } from "@/types/notification";
 import { InboxList } from "./inbox-list";
 
@@ -30,7 +30,7 @@ afterEach(cleanup);
 
 it("keeps localized filters, unread counts and compact actions independently accessible", async () => {
   const i18n = createInstance();
-  await i18n.init({ lng: "ru-RU", resources: { "ru-RU": ru } });
+  await i18n.init({ lng: "zh-CN", resources: { "zh-CN": zh } });
   const notifications = Array.from(
     { length: 1001 },
     (_, index) =>
@@ -51,30 +51,30 @@ it("keeps localized filters, unread counts and compact actions independently acc
     </I18nextProvider>,
   );
   const filters = within(
-    screen.getByRole("group", { name: ru.notifications.inbox.filters.label }),
+    screen.getByRole("group", { name: zh.notifications.inbox.filters.label }),
   );
   const unread = filters.getByRole("button", {
-    name: `${ru.notifications.inbox.filters.unread} 1001`,
+    name: `${zh.notifications.inbox.filters.unread} 1001`,
   });
   fireEvent.click(unread);
   expect(unread).toHaveAttribute("aria-pressed", "true");
   const mark = screen.getByRole("button", {
-    name: ru.common.actions.markAllRead,
+    name: zh.common.actions.markAllRead,
   });
-  expect(mark).toHaveAttribute("title", ru.common.actions.markAllRead);
+  expect(mark).toHaveAttribute("title", zh.common.actions.markAllRead);
   fireEvent.click(mark);
   expect(markRead).toHaveBeenCalledTimes(1);
   fireEvent.click(
-    screen.getByRole("button", { name: ru.notifications.clearAll }),
+    screen.getByRole("button", { name: zh.notifications.clearAll }),
   );
   expect(clear).not.toHaveBeenCalled();
   const dialog = within(
     screen.getByRole("alertdialog", {
-      name: ru.notifications.clearDialogTitle,
+      name: zh.notifications.clearDialogTitle,
     }),
   );
   fireEvent.click(
-    dialog.getByRole("button", { name: ru.common.actions.clearAll }),
+    dialog.getByRole("button", { name: zh.common.actions.clearAll }),
   );
   expect(clear).toHaveBeenCalledTimes(1);
 });

@@ -35,6 +35,12 @@ vi.mock("@i18n/resources", async (importOriginal) => {
 
 const { i18n, preloadNamespaces } = await import("./index");
 
+// The app ships only en-US and zh-CN; zh-CN is also the boot locale, so the
+// guard tests need a third locale that nothing else loads.
+function unsupportedLocale(locale: string) {
+  return locale as Parameters<typeof preloadNamespaces>[0];
+}
+
 function staleChunkError() {
   return new TypeError(
     "Failed to fetch dynamically imported module: https://cdn.example.com/assets/en-US-BUxfZu3b.js",
@@ -104,7 +110,7 @@ describe("stale-chunk reload recovery", () => {
     const firstLoad = await import("./index");
     await firstLoad.preloadNamespaces("en-US");
 
-    firstLoad.preloadNamespaces("fr-FR");
+    firstLoad.preloadNamespaces(unsupportedLocale("fr-FR"));
     await flushMicrotasks();
 
     // The stale-chunk failure set the fr-FR guard right before reloading.
@@ -123,7 +129,7 @@ describe("stale-chunk reload recovery", () => {
 
     // fr-FR fails again. The guard must still be set, so the page must NOT
     // reload a second time and the error must propagate instead.
-    await expect(secondLoad.preloadNamespaces("fr-FR")).rejects.toThrow(
+    await expect(secondLoad.preloadNamespaces(unsupportedLocale("fr-FR"))).rejects.toThrow(
       "Failed to fetch dynamically imported module",
     );
     expect(reloadFlagWrites()).toBe(1);
@@ -145,7 +151,7 @@ describe("stale-chunk reload recovery", () => {
     await expect(mod.preloadNamespaces("en-US")).rejects.toThrow(
       "network offline",
     );
-    await expect(mod.preloadNamespaces("de-DE")).rejects.toThrow(
+    await expect(mod.preloadNamespaces(unsupportedLocale("de-DE"))).rejects.toThrow(
       "NetworkError",
     );
     expect(reloadFlagWrites()).toBe(0);
@@ -187,7 +193,7 @@ describe("stale-chunk reload recovery", () => {
     });
     const secondLoad = await import("./index");
 
-    const failing = secondLoad.preloadNamespaces("de-DE");
+    const failing = secondLoad.preloadNamespaces(unsupportedLocale("de-DE"));
 
     // The page is reloading, so the pending promise stays pending rather than
     // rejecting with a storage error.

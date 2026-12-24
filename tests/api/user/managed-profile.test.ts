@@ -46,7 +46,7 @@ describe("changesManagedProfile", () => {
 
   it.each([
     [{ name: "Janet" }],
-    [{ locale: "de-DE" }],
+    [{ locale: "zh-CN" }],
     [{ image: "https://id.example.com/other.png" }],
     [{ image: buildAvatarUrl("avatar-2") }],
   ])("refuses a changed managed value %o", (data) => {
@@ -58,7 +58,7 @@ describe("changesManagedProfile", () => {
   it("accepts changes to fields the provider does not manage", () => {
     expect(
       changesManagedProfile(
-        { name: "Janet", locale: "de-DE", image: picture },
+        { name: "Janet", locale: "zh-CN", image: picture },
         stored({ image: picture }),
         ["image"],
       ),
@@ -86,7 +86,7 @@ describe("planManagedProfileRefresh", () => {
   it("updates only the listed fields", () => {
     expect(
       planManagedProfileRefresh(
-        { name: "Janet Doe", picture, locale: "de" },
+        { name: "Janet Doe", picture, locale: "zh" },
         stored(),
         ["name"],
       ),
@@ -149,8 +149,8 @@ describe("planManagedProfileRefresh", () => {
 
   it("stores the supported locale for the claim", () => {
     expect(
-      planManagedProfileRefresh({ locale: "de" }, stored(), ["locale"]).update,
-    ).toEqual({ locale: "de-DE" });
+      planManagedProfileRefresh({ locale: "zh" }, stored(), ["locale"]).update,
+    ).toEqual({ locale: "zh-CN" });
   });
 
   it.each([undefined, "sv"])(

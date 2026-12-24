@@ -7,7 +7,7 @@ vi.mock("@i18n/resources", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@i18n/resources")>();
   return {
     ...actual,
-    supportedLocales: [...actual.supportedLocales, "en-GB", "pt-PT"],
+    supportedLocales: [...actual.supportedLocales, "en-GB", "pt-BR", "pt-PT"],
   };
 });
 

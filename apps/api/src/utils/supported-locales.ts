@@ -1,28 +1,5 @@
 // Mirrors i18n/resources.ts, which lies outside this package's rootDir.
-export const SUPPORTED_LOCALES = [
-  "az-AZ",
-  "mk-MK",
-  "nl-NL",
-  "da-DK",
-  "de-DE",
-  "el-GR",
-  "en-US",
-  "es-ES",
-  "fr-FR",
-  "hi-IN",
-  "id-ID",
-  "it-IT",
-  "ja-JP",
-  "ko-KR",
-  "pl-PL",
-  "pt-BR",
-  "ru-RU",
-  "tr-TR",
-  "uk-UA",
-  "vi-VN",
-  "zh-CN",
-  "zh-TW",
-] as const;
+export const SUPPORTED_LOCALES = ["en-US", "zh-CN"] as const;
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 

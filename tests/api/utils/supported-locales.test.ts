@@ -13,28 +13,24 @@ describe("SUPPORTED_LOCALES", () => {
 
 describe("resolveSupportedLocale", () => {
   it.each([
-    ["de-DE", "de-DE"],
-    ["DE-de", "de-DE"],
-    ["de", "de-DE"],
+    ["en-US", "en-US"],
+    ["EN-us", "en-US"],
     ["en", "en-US"],
     ["en-GB", "en-US"],
-    ["pt_BR", "pt-BR"],
-    [" fr-CA ", "fr-FR"],
-    ["zh-TW", "zh-TW"],
+    [" en_GB ", "en-US"],
+    ["zh-CN", "zh-CN"],
     ["zh", "zh-CN"],
-    ["zh-Hant", "zh-TW"],
-    ["zh_Hant", "zh-TW"],
-    ["zh-Hant-TW", "zh-TW"],
-    ["zh-HK", "zh-TW"],
-    ["zh-MO", "zh-TW"],
+    ["zh_CN", "zh-CN"],
     ["zh-Hans", "zh-CN"],
-    ["zh-Hans-HK", "zh-CN"],
     ["zh-SG", "zh-CN"],
+    // Only Simplified Chinese ships, so Traditional Chinese falls back to it.
+    ["zh-TW", "zh-CN"],
+    ["zh-Hant", "zh-CN"],
   ])("resolves %p to %p", (value, expected) => {
     expect(resolveSupportedLocale(value)).toBe(expected);
   });
 
-  it.each(["sv", "sv-SE", "", "  ", 42, null, undefined, ["de"]])(
+  it.each(["de-DE", "fr", "sv-SE", "", "  ", 42, null, undefined, ["en"]])(
     "has no supported locale for %p",
     (value) => {
       expect(resolveSupportedLocale(value)).toBeNull();
