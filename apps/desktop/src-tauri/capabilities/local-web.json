@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/remote-schema.json",
+  "identifier": "local-web",
+  "description": "Lets the WK web app served by the local sidecar sync the title bar theme",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["http://127.0.0.1:*"]
+  },
+  "permissions": [
+    "core:window:allow-set-theme"
+  ]
+}
