@@ -49,6 +49,30 @@ New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
 Copy-Item -Recurse -Force (Join-Path $RepoRoot "apps\web\dist\*") (Join-Path $ResDir "web-dist")
 Copy-Item -Recurse -Force (Join-Path $RepoRoot "apps\api\drizzle\*") (Join-Path $ResDir "drizzle")
 
+# apps/web/.env.production bakes runtime placeholders ("KANEO_API_URL", ...)
+# into the bundle; Docker's env.sh replaces them at container start. The
+# desktop sidecar serves the web app same-origin on a random port, so clear
+# them here (like env.awk does for unset values) and let the app fall back to
+# window.location.origin. Left as-is, the API URL resolves to the relative
+# path "KANEO_API_URL/api" and the app renders a blank window.
+$PlaceholderPattern = '(["''`])KANEO_(?:API_URL|CLIENT_URL|TURNSTILE_SITE_KEY|SENTRY_DSN)(/[-A-Za-z0-9_./]*)?\1'
+$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$PatchedAssets = 0
+Get-ChildItem -Recurse -File -Path (Join-Path $ResDir "web-dist") -Include *.js, *.mjs | ForEach-Object {
+  $content = [System.IO.File]::ReadAllText($_.FullName, $Utf8NoBom)
+  $updated = [regex]::Replace($content, $PlaceholderPattern, '$1$2$1')
+  if ($updated -ne $content) {
+    [System.IO.File]::WriteAllText($_.FullName, $updated, $Utf8NoBom)
+    $PatchedAssets++
+  }
+}
+$Leftover = Get-ChildItem -Recurse -File -Path (Join-Path $ResDir "web-dist") -Include *.js, *.mjs |
+  Select-String -Pattern 'KANEO_(?:API_URL|CLIENT_URL)' -CaseSensitive -List
+if ($Leftover) {
+  throw "Unreplaced KANEO_* placeholders remain in web-dist: $($Leftover.Path -join ', ')"
+}
+Write-Host "  Cleared runtime placeholders in $PatchedAssets web asset(s)"
+
 # PGlite 资源必须与 apps/api 实际依赖的版本一致。node_modules 里同时存在
 # 多个版本（drizzle-orm 的 peer 旧版等），递归找第一个会拿错版本，
 # 运行时报 "Invalid FS bundle size"。直接取 apps/api 自己的依赖目录。
