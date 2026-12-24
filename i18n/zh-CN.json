@@ -15,6 +15,12 @@
     "a11y": {
       "toggleSidebar": "切换侧边栏"
     },
+    "desktopTitleBar": {
+      "minimize": "最小化",
+      "maximize": "最大化",
+      "restore": "向下还原",
+      "close": "关闭"
+    },
     "sidebar": {
       "title": "侧边栏",
       "mobileDescription": "显示移动端侧边栏。"

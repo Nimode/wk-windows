@@ -66,6 +66,25 @@
 					},
 					"required": ["toggleSidebar"]
 				},
+				"desktopTitleBar": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"minimize": {
+							"type": "string"
+						},
+						"maximize": {
+							"type": "string"
+						},
+						"restore": {
+							"type": "string"
+						},
+						"close": {
+							"type": "string"
+						}
+					},
+					"required": ["minimize", "maximize", "restore", "close"]
+				},
 				"sidebar": {
 					"type": "object",
 					"additionalProperties": false,

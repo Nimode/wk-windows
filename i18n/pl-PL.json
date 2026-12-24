@@ -174,6 +174,12 @@
 				"apply": "Zastosuj link",
 				"remove": "Usuń link"
 			}
+		},
+		"desktopTitleBar": {
+			"close": "Close",
+			"maximize": "Maximize",
+			"minimize": "Minimize",
+			"restore": "Restore"
 		}
 	},
 	"auth": {

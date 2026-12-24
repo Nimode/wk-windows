@@ -15,6 +15,12 @@
 		"a11y": {
 			"toggleSidebar": "Toggle sidebar"
 		},
+		"desktopTitleBar": {
+			"minimize": "Minimize",
+			"maximize": "Maximize",
+			"restore": "Restore",
+			"close": "Close"
+		},
 		"sidebar": {
 			"title": "Sidebar",
 			"mobileDescription": "Displays the mobile sidebar."

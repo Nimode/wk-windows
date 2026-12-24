@@ -12,6 +12,11 @@ import { useAuth } from "@/components/providers/auth-provider/hooks/use-auth";
 import { SequenceHint } from "./components/shortcuts/sequence-hint";
 import { ShortcutsPanel } from "./components/shortcuts/shortcuts-panel";
 import { BootFrame } from "./components/common/boot-frame";
+import { DesktopTitleBar } from "./components/desktop-shell/desktop-title-bar";
+import {
+  isDesktopShell,
+  markDesktopShell,
+} from "./components/desktop-shell/window-controls";
 import AuthProvider from "./components/providers/auth-provider";
 import { ThemeProvider } from "./components/providers/theme-provider";
 import { ErrorBoundary } from "./components/ui/error-boundary";
@@ -26,6 +31,7 @@ import { routeTree } from "./routeTree.gen";
 // router runs and strips it across the sign-up → onboarding redirect chain.
 captureCheckoutIntent();
 installPluginHost();
+markDesktopShell();
 
 console.log(`
                      ////////  
@@ -104,6 +110,9 @@ if (!rootElement.innerHTML) {
   const root = createRoot(rootElement);
   root.render(
     <StrictMode>
+      {/* Outside the error boundary so the window stays movable and
+          closable even when the app crashes. */}
+      {isDesktopShell() && <DesktopTitleBar />}
       <ErrorBoundary fallback={RootCrashFallback}>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>

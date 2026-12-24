@@ -1683,3 +1683,28 @@ input:-webkit-autofill:active {
   }
 
 }
+
+/* WK desktop shell: DesktopTitleBar replaces the native Windows title bar.
+   Full-height layouts across the app use the viewport utilities below, so
+   shrink them here instead of editing every layout (keeps upstream files
+   untouched). Unlayered, so these win over Tailwind's utilities layer. */
+html[data-wk-desktop] {
+  --wk-titlebar-height: 32px;
+}
+
+html[data-wk-desktop] body {
+  padding-top: var(--wk-titlebar-height);
+}
+
+html[data-wk-desktop] .h-svh {
+  height: calc(100svh - var(--wk-titlebar-height));
+}
+
+html[data-wk-desktop] .min-h-svh {
+  min-height: calc(100svh - var(--wk-titlebar-height));
+}
+
+/* The desktop sidebar is position: fixed at top 0. */
+html[data-wk-desktop] [data-slot="sidebar-container"] {
+  top: var(--wk-titlebar-height);
+}
