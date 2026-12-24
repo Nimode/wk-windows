@@ -124,3 +124,5 @@ minimumReleaseAgeExclude:
   - minimatch@11.0.4
   - qs@6.16.2
   - seroval@1.6.11
+  - "@zone-eu/mailsplit@5.4.33"
+  - imapflow@2.15.2

@@ -1,5 +1,6 @@
 import {
   KeyRound,
+  Mail,
   Settings,
   SlidersHorizontal,
   Tag,
@@ -70,6 +71,12 @@ export function buildSettingsNav({
           label: t("settings:preferences"),
           to: "/dashboard/settings/account/preferences",
           icon: SlidersHorizontal,
+        },
+        {
+          id: "mail-accounts",
+          label: t("mail:accounts.navLabel"),
+          to: "/dashboard/settings/account/mail-accounts",
+          icon: Mail,
         },
         {
           id: "security",

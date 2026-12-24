@@ -1,6 +1,7 @@
 import { createId } from "@paralleldrive/cuid2";
 import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   customType,
   foreignKey,
@@ -1849,5 +1850,138 @@ export const pluginStorageTable = pgTable(
       table.workspaceId,
       table.key,
     ),
+  ],
+);
+
+export type MailAddress = { name: string | null; address: string | null };
+
+export const mailAccountTable = pgTable(
+  "mail_account",
+  {
+    id: text("id")
+      .$defaultFn(() => createId())
+      .primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => userTable.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    label: text("label").notNull(),
+    email: text("email").notNull(),
+    provider: text("provider").notNull(),
+    host: text("host").notNull(),
+    port: integer("port").notNull(),
+    secure: boolean("secure").default(true).notNull(),
+    username: text("username").notNull(),
+    // AES-GCM ciphertext; never serialize it.
+    password: text("password").notNull(),
+    enabled: boolean("enabled").default(true).notNull(),
+    syncIntervalMinutes: integer("sync_interval_minutes").default(5).notNull(),
+    // IMAP UIDVALIDITY and UIDs are unsigned 32-bit, beyond integer range.
+    uidValidity: bigint("uid_validity", { mode: "number" }),
+    lastSeenUid: bigint("last_seen_uid", { mode: "number" }),
+    lastSyncAt: timestamp("last_sync_at", { mode: "date" }),
+    lastSyncStatus: text("last_sync_status"),
+    lastSyncErrorCode: text("last_sync_error_code"),
+    lastSyncError: text("last_sync_error"),
+    createdAt: timestamp("created_at", { mode: "date" })
+      .default(utcNow)
+      .notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" })
+      .default(utcNow)
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("mail_account_userId_idx").on(table.userId)],
+);
+
+export const mailMessageTable = pgTable(
+  "mail_message",
+  {
+    id: text("id")
+      .$defaultFn(() => createId())
+      .primaryKey(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => mailAccountTable.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => userTable.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    uid: bigint("uid", { mode: "number" }).notNull(),
+    uidValidity: bigint("uid_validity", { mode: "number" }).notNull(),
+    messageId: text("message_id"),
+    subject: text("subject"),
+    fromName: text("from_name"),
+    fromAddress: text("from_address"),
+    toAddresses: jsonb("to_addresses")
+      .$type<MailAddress[]>()
+      .default([])
+      .notNull(),
+    ccAddresses: jsonb("cc_addresses")
+      .$type<MailAddress[]>()
+      .default([])
+      .notNull(),
+    sentAt: timestamp("sent_at", { mode: "date" }).notNull(),
+    snippet: text("snippet").default("").notNull(),
+    html: text("html"),
+    text: text("text"),
+    htmlTruncated: boolean("html_truncated").default(false).notNull(),
+    textTruncated: boolean("text_truncated").default(false).notNull(),
+    oversized: boolean("oversized").default(false).notNull(),
+    hasAttachments: boolean("has_attachments").default(false).notNull(),
+    isRead: boolean("is_read").default(false).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" })
+      .default(utcNow)
+      .notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" })
+      .default(utcNow)
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    unique("mail_message_account_uid_unique").on(
+      table.accountId,
+      table.uidValidity,
+      table.uid,
+    ),
+    index("mail_message_user_sent_idx").on(table.userId, table.sentAt),
+    index("mail_message_account_sent_idx").on(table.accountId, table.sentAt),
+    index("mail_message_account_message_id_idx").on(
+      table.accountId,
+      table.messageId,
+    ),
+    index("mail_message_user_read_idx").on(table.userId, table.isRead),
+  ],
+);
+
+export const mailAttachmentTable = pgTable(
+  "mail_attachment",
+  {
+    id: text("id")
+      .$defaultFn(() => createId())
+      .primaryKey(),
+    mailMessageId: text("mail_message_id")
+      .notNull()
+      .references(() => mailMessageTable.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    filename: text("filename").notNull(),
+    contentType: text("content_type").notNull(),
+    size: integer("size").default(0).notNull(),
+    partId: text("part_id").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" })
+      .default(utcNow)
+      .notNull(),
+  },
+  (table) => [
+    index("mail_attachment_mailMessageId_idx").on(table.mailMessageId),
   ],
 );

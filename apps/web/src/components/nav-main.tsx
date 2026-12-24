@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { CircleCheck, House, Inbox } from "lucide-react";
+import { CircleCheck, House, Inbox, Mail } from "lucide-react";
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -9,6 +9,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import useMailUnreadCount from "@/hooks/queries/mail/use-mail-unread-count";
 import useGetNotifications from "@/hooks/queries/notification/use-get-notifications";
 import useGetAssignedTasks from "@/hooks/queries/task/use-get-assigned-tasks";
 import useActiveWorkspace from "@/hooks/queries/workspace/use-active-workspace";
@@ -31,6 +32,7 @@ export function NavMain() {
   });
   const { data: notifications = [] } = useGetNotifications(workspace?.id);
   const { data: assignedTasks } = useGetAssignedTasks(workspace?.id, true);
+  const { data: unreadMailCount } = useMailUnreadCount();
 
   if (!workspace) return null;
 
@@ -46,6 +48,13 @@ export function NavMain() {
       icon: Inbox,
       url: `${homeUrl}/inbox`,
       count: unreadCount,
+      emphasizeCount: true,
+    },
+    {
+      title: t("navigation:sidebar.mail"),
+      icon: Mail,
+      url: `${homeUrl}/mail`,
+      count: unreadMailCount,
       emphasizeCount: true,
     },
     {

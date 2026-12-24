@@ -1,0 +1,31 @@
+import type { z } from "../../openapi";
+import db from "../../database";
+import { mailAccountTable } from "../../database/schema";
+import { encryptMailPassword } from "../password-crypto";
+import type { createMailAccountBody } from "../schema";
+import { serializeMailAccount } from "../serialize-account";
+
+export async function createMailAccount(
+  userId: string,
+  body: z.infer<typeof createMailAccountBody>,
+) {
+  const [account] = await db
+    .insert(mailAccountTable)
+    .values({
+      userId,
+      label: body.label,
+      email: body.email,
+      provider: body.provider,
+      host: body.host,
+      port: body.port,
+      secure: body.secure,
+      username: body.username || body.email,
+      password: encryptMailPassword(body.password),
+      enabled: body.enabled,
+      syncIntervalMinutes: body.syncIntervalMinutes,
+    })
+    .returning();
+
+  if (!account) throw new Error("Mail account insert returned no row");
+  return serializeMailAccount(account);
+}

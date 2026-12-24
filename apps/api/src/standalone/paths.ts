@@ -58,6 +58,10 @@ export function getAuthSecretFilePath(): string {
   return path.join(getStandaloneDataDir(), "auth-secret.key");
 }
 
+export function getMailSecretKeyFilePath(): string {
+  return path.join(getStandaloneDataDir(), "mail-secret.key");
+}
+
 function findExistingDir(candidates: Array<string | undefined>): string | null {
   for (const candidate of candidates) {
     const trimmed = candidate?.trim();

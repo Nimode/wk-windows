@@ -1,4 +1,3 @@
-import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -19,46 +18,10 @@ import { nonAnonymousUser } from "../utils/instance-bootstrap";
 import {
   getAttachmentsDir,
   getBackupsDir,
-  getOpenedAssetsDir,
   getStandaloneDataDir,
 } from "./paths";
-
-function sanitizeDisplayFilename(filename: string): string {
-  const cleaned = filename
-    .normalize("NFC")
-    .replace(/[<>:"/\\|?*\x00-\x1F]+/g, "_")
-    .trim();
-  return cleaned || "附件文件";
-}
-
-function openWithSystemDefault(targetPath: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const resolved = path.resolve(targetPath);
-    let child: ReturnType<typeof spawn>;
-
-    if (process.platform === "win32") {
-      child = spawn("explorer.exe", [resolved], {
-        detached: true,
-        stdio: "ignore",
-        windowsHide: true,
-      });
-    } else if (process.platform === "darwin") {
-      child = spawn("open", [resolved], {
-        detached: true,
-        stdio: "ignore",
-      });
-    } else {
-      child = spawn("xdg-open", [resolved], {
-        detached: true,
-        stdio: "ignore",
-      });
-    }
-
-    child.once("error", reject);
-    child.unref();
-    resolve();
-  });
-}
+import { openWithSystemDefault } from "./open-with-system-default";
+import { prepareOpenedFilePath } from "./prepare-opened-file-path";
 
 function formatBackupTimestamp(date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -162,11 +125,9 @@ export function registerAuthenticatedStandaloneRoutes(
       throw new HTTPException(404, { message: "本地附件文件不存在" });
     }
 
-    const slotDir = path.join(getOpenedAssetsDir(), asset.id.slice(0, 12));
-    await fs.mkdir(slotDir, { recursive: true });
-    const friendlyPath = path.join(
-      slotDir,
-      sanitizeDisplayFilename(asset.filename),
+    const friendlyPath = await prepareOpenedFilePath(
+      asset.id.slice(0, 12),
+      asset.filename,
     );
     await fs.copyFile(filePath, friendlyPath);
     await openWithSystemDefault(friendlyPath);

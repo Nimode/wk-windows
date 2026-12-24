@@ -13,6 +13,9 @@ import {
   integrationTable,
   invitationTable,
   labelTable,
+  mailAccountTable,
+  mailAttachmentTable,
+  mailMessageTable,
   notificationTable,
   projectTable,
   sessionTable,
@@ -416,6 +419,42 @@ export const customFieldValueTableRelations = relations(
     task: one(taskTable, {
       fields: [customFieldValueTable.taskId],
       references: [taskTable.id],
+    }),
+  }),
+);
+
+export const mailAccountTableRelations = relations(
+  mailAccountTable,
+  ({ one, many }) => ({
+    user: one(userTable, {
+      fields: [mailAccountTable.userId],
+      references: [userTable.id],
+    }),
+    messages: many(mailMessageTable),
+  }),
+);
+
+export const mailMessageTableRelations = relations(
+  mailMessageTable,
+  ({ one, many }) => ({
+    account: one(mailAccountTable, {
+      fields: [mailMessageTable.accountId],
+      references: [mailAccountTable.id],
+    }),
+    user: one(userTable, {
+      fields: [mailMessageTable.userId],
+      references: [userTable.id],
+    }),
+    attachments: many(mailAttachmentTable),
+  }),
+);
+
+export const mailAttachmentTableRelations = relations(
+  mailAttachmentTable,
+  ({ one }) => ({
+    message: one(mailMessageTable, {
+      fields: [mailAttachmentTable.mailMessageId],
+      references: [mailMessageTable.id],
     }),
   }),
 );

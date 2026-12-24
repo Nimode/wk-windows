@@ -1,0 +1,316 @@
+import path from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
+import {
+  mailAccountTable,
+  mailAttachmentTable,
+  mailMessageTable,
+  userTable,
+} from "../../database/schema";
+
+// Controllers run against a real (in-memory) PostgreSQL migrated with the
+// shipped migrations, so this also proves the mail migration applies.
+const state = vi.hoisted(() => ({
+  db: undefined as unknown as ReturnType<typeof drizzle>,
+}));
+
+vi.mock("../../database", () => ({
+  default: new Proxy(
+    {},
+    {
+      get(_target, property) {
+        const value = Reflect.get(state.db, property);
+        return typeof value === "function" ? value.bind(state.db) : value;
+      },
+    },
+  ),
+}));
+
+const { createMailAccount } = await import("./create-account");
+const { deleteMailAccount } = await import("./delete-account");
+const { getMailMessage } = await import("./get-message");
+const { getMailUnreadCount } = await import("./get-unread-count");
+const { listMailAccounts } = await import("./list-accounts");
+const { listMailMessages } = await import("./list-messages");
+const { openMailAttachment } = await import("./open-attachment");
+const { setMailMessageRead } = await import("./set-message-read");
+const { syncMailNow } = await import("./sync-now");
+const { testMailConnection } = await import("./test-connection");
+const { updateMailAccount } = await import("./update-account");
+const { storeMessage } = await import("../sync/store-message");
+
+const ALICE = "user_alice";
+const BOB = "user_bob";
+let client: PGlite;
+const savedKey = process.env.NOTIFICATION_SECRET_ENCRYPTION_KEY;
+
+const accountInput = {
+  label: "Work",
+  email: "alice@qq.com",
+  provider: "qq" as const,
+  host: "imap.qq.com",
+  port: 993,
+  secure: true,
+  password: "auth-code-123",
+  enabled: true,
+  syncIntervalMinutes: 5 as const,
+};
+
+function record(uid: number, messageId: string | null) {
+  return {
+    uid,
+    messageId,
+    subject: `Subject ${uid}`,
+    fromName: "Sender",
+    fromAddress: "sender@example.com",
+    toAddresses: [],
+    ccAddresses: [],
+    sentAt: new Date(Date.UTC(2026, 2, uid)),
+    snippet: `Preview ${uid}`,
+    html: "<p>body</p>",
+    htmlTruncated: false,
+    text: "body",
+    textTruncated: false,
+    oversized: false,
+    attachments: [
+      {
+        partId: "2",
+        filename: "a.pdf",
+        contentType: "application/pdf",
+        size: 10,
+      },
+    ],
+  };
+}
+
+async function expectStatus(promise: Promise<unknown>, status: number) {
+  await expect(promise).rejects.toMatchObject({ status });
+}
+
+beforeAll(async () => {
+  process.env.NOTIFICATION_SECRET_ENCRYPTION_KEY = "test-only-mail-key";
+  client = new PGlite();
+  state.db = drizzle(client);
+  await migrate(state.db, {
+    migrationsFolder: path.resolve(import.meta.dirname, "../../../drizzle"),
+  });
+  await state.db.insert(userTable).values([
+    { id: ALICE, name: "Alice", email: "alice@example.com" },
+    { id: BOB, name: "Bob", email: "bob@example.com" },
+  ]);
+}, 120_000);
+
+afterAll(async () => {
+  if (savedKey === undefined)
+    delete process.env.NOTIFICATION_SECRET_ENCRYPTION_KEY;
+  else process.env.NOTIFICATION_SECRET_ENCRYPTION_KEY = savedKey;
+  await client?.close();
+});
+
+beforeEach(async () => {
+  await state.db.delete(mailAccountTable);
+});
+
+describe("mail accounts", () => {
+  it("stores the password encrypted and never returns it", async () => {
+    const account = await createMailAccount(ALICE, accountInput);
+    const [row] = await state.db
+      .select()
+      .from(mailAccountTable)
+      .where(eq(mailAccountTable.id, account.id));
+
+    expect(account).not.toHaveProperty("password");
+    expect(JSON.stringify(account)).not.toContain("auth-code-123");
+    expect(account).toMatchObject({
+      hasPassword: true,
+      username: "alice@qq.com",
+    });
+    expect(row?.password).toMatch(/^mail:v1:/);
+    expect(row?.password).not.toContain("auth-code-123");
+  });
+
+  it("keeps the stored password when an edit sends an empty one", async () => {
+    const account = await createMailAccount(ALICE, accountInput);
+    const before = await state.db.select().from(mailAccountTable);
+
+    await updateMailAccount(ALICE, account.id, {
+      password: "",
+      label: "Renamed",
+    });
+    const after = await state.db.select().from(mailAccountTable);
+
+    expect(after[0]?.password).toBe(before[0]?.password);
+    expect(after[0]?.label).toBe("Renamed");
+  });
+
+  it("restarts the sync window when the mailbox changes", async () => {
+    const account = await createMailAccount(ALICE, accountInput);
+    await state.db
+      .update(mailAccountTable)
+      .set({ uidValidity: 5, lastSeenUid: 40 })
+      .where(eq(mailAccountTable.id, account.id));
+
+    await updateMailAccount(ALICE, account.id, { syncIntervalMinutes: 15 });
+    let [row] = await state.db.select().from(mailAccountTable);
+    expect(row).toMatchObject({ uidValidity: 5, lastSeenUid: 40 });
+
+    await updateMailAccount(ALICE, account.id, { username: "other@qq.com" });
+    [row] = await state.db.select().from(mailAccountTable);
+    expect(row).toMatchObject({ uidValidity: null, lastSeenUid: null });
+  });
+
+  it("hides one user's accounts from another", async () => {
+    const account = await createMailAccount(ALICE, accountInput);
+
+    expect(await listMailAccounts(BOB)).toEqual([]);
+    expect(await listMailAccounts(ALICE)).toHaveLength(1);
+    await expectStatus(updateMailAccount(BOB, account.id, { label: "x" }), 404);
+    await expectStatus(deleteMailAccount(BOB, account.id), 404);
+    await expectStatus(syncMailNow(BOB, account.id), 404);
+    await expectStatus(
+      testMailConnection(BOB, {
+        accountId: account.id,
+        email: "alice@qq.com",
+        host: "imap.qq.com",
+        port: 993,
+        secure: true,
+      }),
+      404,
+    );
+    expect((await listMailAccounts(ALICE))[0]?.label).toBe("Work");
+  });
+
+  it("deletes the account's stored mail with it", async () => {
+    const account = await createMailAccount(ALICE, accountInput);
+    await storeMessage(
+      { id: account.id, userId: ALICE },
+      1,
+      record(1, "<m1@x>"),
+    );
+
+    await deleteMailAccount(ALICE, account.id);
+
+    expect(await state.db.select().from(mailMessageTable)).toEqual([]);
+    expect(await state.db.select().from(mailAttachmentTable)).toEqual([]);
+  });
+});
+
+describe("mail messages", () => {
+  it("only ever shows a user their own mail", async () => {
+    const account = await createMailAccount(ALICE, accountInput);
+    await storeMessage(
+      { id: account.id, userId: ALICE },
+      1,
+      record(1, "<m1@x>"),
+    );
+    const [message] = await state.db.select().from(mailMessageTable);
+    const [attachment] = await state.db.select().from(mailAttachmentTable);
+    if (!message || !attachment) throw new Error("fixture missing");
+
+    const bobPage = await listMailMessages(BOB, {
+      accountId: account.id,
+      limit: 50,
+      offset: 0,
+    });
+    expect(bobPage).toEqual({ items: [], nextOffset: null });
+    await expectStatus(getMailMessage(BOB, message.id), 404);
+    await expectStatus(setMailMessageRead(BOB, message.id, true), 404);
+    await expectStatus(openMailAttachment(BOB, message.id, attachment.id), 404);
+    expect(await getMailUnreadCount(BOB)).toEqual({ count: 0 });
+
+    expect(await getMailUnreadCount(ALICE)).toEqual({ count: 1 });
+    const detail = await getMailMessage(ALICE, message.id);
+    expect(detail.attachments).toEqual([
+      {
+        id: attachment.id,
+        filename: "a.pdf",
+        contentType: "application/pdf",
+        size: 10,
+      },
+    ]);
+  });
+
+  it("lists newest first in small pages without bodies", async () => {
+    const account = await createMailAccount(ALICE, accountInput);
+    for (const uid of [1, 2, 3]) {
+      await storeMessage(
+        { id: account.id, userId: ALICE },
+        1,
+        record(uid, null),
+      );
+    }
+
+    const first = await listMailMessages(ALICE, { limit: 2, offset: 0 });
+    expect(first.items.map((item) => item.subject)).toEqual([
+      "Subject 3",
+      "Subject 2",
+    ]);
+    expect(first.nextOffset).toBe(2);
+    expect(first.items[0]).not.toHaveProperty("html");
+    expect(first.items[0]).not.toHaveProperty("text");
+
+    const second = await listMailMessages(ALICE, { limit: 2, offset: 2 });
+    expect(second).toMatchObject({ nextOffset: null });
+    expect(second.items).toHaveLength(1);
+  });
+
+  it("filters by unread state and escaped search text", async () => {
+    const account = await createMailAccount(ALICE, accountInput);
+    for (const uid of [1, 2]) {
+      await storeMessage(
+        { id: account.id, userId: ALICE },
+        1,
+        record(uid, null),
+      );
+    }
+    const page = await listMailMessages(ALICE, { limit: 10, offset: 0 });
+    const newest = page.items[0];
+    if (!newest) throw new Error("fixture missing");
+    await setMailMessageRead(ALICE, newest.id, true);
+
+    const unread = await listMailMessages(ALICE, {
+      unreadOnly: true,
+      limit: 10,
+      offset: 0,
+    });
+    expect(unread.items.map((item) => item.subject)).toEqual(["Subject 1"]);
+
+    const search = (q: string) =>
+      listMailMessages(ALICE, { q, limit: 10, offset: 0 });
+    expect((await search("preview 2")).items).toHaveLength(1);
+    expect((await search("%")).items).toHaveLength(0);
+  });
+
+  it("moves mail to new UIDs after a UIDVALIDITY reset instead of duplicating it", async () => {
+    const account = await createMailAccount(ALICE, accountInput);
+    const owner = { id: account.id, userId: ALICE };
+    await storeMessage(owner, 1, record(7, "<same@x>"));
+    const [original] = await state.db.select().from(mailMessageTable);
+    if (!original) throw new Error("fixture missing");
+    await setMailMessageRead(ALICE, original.id, true);
+
+    await storeMessage(owner, 2, record(1, "<same@x>"));
+    await storeMessage(owner, 2, record(1, "<same@x>"));
+
+    const rows = await state.db.select().from(mailMessageTable);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      id: original.id,
+      uid: 1,
+      uidValidity: 2,
+      isRead: true,
+    });
+    expect(await state.db.select().from(mailAttachmentTable)).toHaveLength(1);
+  });
+});

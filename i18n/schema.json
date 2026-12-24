@@ -708,6 +708,7 @@
 				"appName",
 				"actions",
 				"a11y",
+				"desktopTitleBar",
 				"sidebar",
 				"empty",
 				"pagination",
@@ -12175,6 +12176,9 @@
 						"inbox": {
 							"type": "string"
 						},
+						"mail": {
+							"type": "string"
+						},
 						"myTasks": {
 							"type": "string"
 						},
@@ -12190,6 +12194,7 @@
 						"backToBoard",
 						"home",
 						"inbox",
+						"mail",
 						"myTasks",
 						"invitePeople"
 					]
@@ -22121,6 +22126,547 @@
 				"labels",
 				"permissions"
 			]
+		},
+		"mail": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"page": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"syncNow": {
+							"type": "string"
+						},
+						"syncing": {
+							"type": "string"
+						},
+						"lastSynced": {
+							"type": "string"
+						},
+						"neverSynced": {
+							"type": "string"
+						},
+						"syncProblem": {
+							"type": "string"
+						},
+						"allAccounts": {
+							"type": "string"
+						},
+						"filterAccount": {
+							"type": "string"
+						},
+						"unreadOnly": {
+							"type": "string"
+						},
+						"searchLabel": {
+							"type": "string"
+						},
+						"searchPlaceholder": {
+							"type": "string"
+						},
+						"loadError": {
+							"type": "string"
+						},
+						"loadMore": {
+							"type": "string"
+						},
+						"loadingMore": {
+							"type": "string"
+						},
+						"noResults": {
+							"type": "string"
+						},
+						"emptyInbox": {
+							"type": "string"
+						},
+						"selectPrompt": {
+							"type": "string"
+						},
+						"noAccountsTitle": {
+							"type": "string"
+						},
+						"noAccountsDescription": {
+							"type": "string"
+						},
+						"addAccount": {
+							"type": "string"
+						},
+						"manageAccounts": {
+							"type": "string"
+						},
+						"toastSynced": {
+							"type": "string"
+						},
+						"toastSyncFailed": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"title",
+						"syncNow",
+						"syncing",
+						"lastSynced",
+						"neverSynced",
+						"syncProblem",
+						"allAccounts",
+						"filterAccount",
+						"unreadOnly",
+						"searchLabel",
+						"searchPlaceholder",
+						"loadError",
+						"loadMore",
+						"loadingMore",
+						"noResults",
+						"emptyInbox",
+						"selectPrompt",
+						"noAccountsTitle",
+						"noAccountsDescription",
+						"addAccount",
+						"manageAccounts",
+						"toastSynced",
+						"toastSyncFailed"
+					]
+				},
+				"list": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"label": {
+							"type": "string"
+						},
+						"unread": {
+							"type": "string"
+						},
+						"hasAttachments": {
+							"type": "string"
+						},
+						"noSubject": {
+							"type": "string"
+						},
+						"unknownSender": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"label",
+						"unread",
+						"hasAttachments",
+						"noSubject",
+						"unknownSender"
+					]
+				},
+				"detail": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"back": {
+							"type": "string"
+						},
+						"from": {
+							"type": "string"
+						},
+						"to": {
+							"type": "string"
+						},
+						"cc": {
+							"type": "string"
+						},
+						"date": {
+							"type": "string"
+						},
+						"markRead": {
+							"type": "string"
+						},
+						"markUnread": {
+							"type": "string"
+						},
+						"showRemoteImages": {
+							"type": "string"
+						},
+						"remoteImagesBlocked": {
+							"type": "string"
+						},
+						"attachments": {
+							"type": "string"
+						},
+						"openAttachment": {
+							"type": "string"
+						},
+						"opening": {
+							"type": "string"
+						},
+						"attachmentRevealed": {
+							"type": "string"
+						},
+						"attachmentFailed": {
+							"type": "string"
+						},
+						"htmlTruncated": {
+							"type": "string"
+						},
+						"oversized": {
+							"type": "string"
+						},
+						"emptyBody": {
+							"type": "string"
+						},
+						"frameTitle": {
+							"type": "string"
+						},
+						"loadError": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"back",
+						"from",
+						"to",
+						"cc",
+						"date",
+						"markRead",
+						"markUnread",
+						"showRemoteImages",
+						"remoteImagesBlocked",
+						"attachments",
+						"openAttachment",
+						"opening",
+						"attachmentRevealed",
+						"attachmentFailed",
+						"htmlTruncated",
+						"oversized",
+						"emptyBody",
+						"frameTitle",
+						"loadError"
+					]
+				},
+				"errors": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"auth_failed": {
+							"type": "string"
+						},
+						"unsafe_login": {
+							"type": "string"
+						},
+						"timeout": {
+							"type": "string"
+						},
+						"host_not_found": {
+							"type": "string"
+						},
+						"connection_failed": {
+							"type": "string"
+						},
+						"tls_error": {
+							"type": "string"
+						},
+						"blocked_host": {
+							"type": "string"
+						},
+						"mailbox_unavailable": {
+							"type": "string"
+						},
+						"message_unavailable": {
+							"type": "string"
+						},
+						"credentials_unreadable": {
+							"type": "string"
+						},
+						"unknown": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"auth_failed",
+						"unsafe_login",
+						"timeout",
+						"host_not_found",
+						"connection_failed",
+						"tls_error",
+						"blocked_host",
+						"mailbox_unavailable",
+						"message_unavailable",
+						"credentials_unreadable",
+						"unknown"
+					]
+				},
+				"accounts": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"navLabel": {
+							"type": "string"
+						},
+						"pageTitle": {
+							"type": "string"
+						},
+						"title": {
+							"type": "string"
+						},
+						"subtitle": {
+							"type": "string"
+						},
+						"add": {
+							"type": "string"
+						},
+						"empty": {
+							"type": "string"
+						},
+						"emptyDescription": {
+							"type": "string"
+						},
+						"loadFailed": {
+							"type": "string"
+						},
+						"statusOk": {
+							"type": "string"
+						},
+						"statusError": {
+							"type": "string"
+						},
+						"statusPaused": {
+							"type": "string"
+						},
+						"statusPending": {
+							"type": "string"
+						},
+						"statusSyncing": {
+							"type": "string"
+						},
+						"lastSynced": {
+							"type": "string"
+						},
+						"actions": {
+							"type": "string"
+						},
+						"edit": {
+							"type": "string"
+						},
+						"pause": {
+							"type": "string"
+						},
+						"resume": {
+							"type": "string"
+						},
+						"delete": {
+							"type": "string"
+						},
+						"syncNow": {
+							"type": "string"
+						},
+						"deleteTitle": {
+							"type": "string"
+						},
+						"deleteDescription": {
+							"type": "string"
+						},
+						"deleting": {
+							"type": "string"
+						},
+						"dialogAddTitle": {
+							"type": "string"
+						},
+						"dialogEditTitle": {
+							"type": "string"
+						},
+						"dialogDescription": {
+							"type": "string"
+						},
+						"provider": {
+							"type": "string"
+						},
+						"providers": {
+							"type": "object",
+							"additionalProperties": false,
+							"properties": {
+								"163": {
+									"type": "string"
+								},
+								"qq": {
+									"type": "string"
+								},
+								"gmail": {
+									"type": "string"
+								},
+								"icloud": {
+									"type": "string"
+								},
+								"custom": {
+									"type": "string"
+								}
+							},
+							"required": ["163", "qq", "gmail", "icloud", "custom"]
+						},
+						"providerHints": {
+							"type": "object",
+							"additionalProperties": false,
+							"properties": {
+								"163": {
+									"type": "string"
+								},
+								"qq": {
+									"type": "string"
+								},
+								"gmail": {
+									"type": "string"
+								},
+								"icloud": {
+									"type": "string"
+								},
+								"custom": {
+									"type": "string"
+								}
+							},
+							"required": ["163", "qq", "gmail", "icloud", "custom"]
+						},
+						"label": {
+							"type": "string"
+						},
+						"labelPlaceholder": {
+							"type": "string"
+						},
+						"email": {
+							"type": "string"
+						},
+						"host": {
+							"type": "string"
+						},
+						"port": {
+							"type": "string"
+						},
+						"tls": {
+							"type": "string"
+						},
+						"username": {
+							"type": "string"
+						},
+						"usernameHint": {
+							"type": "string"
+						},
+						"password": {
+							"type": "string"
+						},
+						"passwordAuthCode": {
+							"type": "string"
+						},
+						"passwordAppPassword": {
+							"type": "string"
+						},
+						"passwordKeep": {
+							"type": "string"
+						},
+						"interval": {
+							"type": "string"
+						},
+						"intervalOption": {
+							"type": "string"
+						},
+						"enabled": {
+							"type": "string"
+						},
+						"testConnection": {
+							"type": "string"
+						},
+						"testing": {
+							"type": "string"
+						},
+						"testOk": {
+							"type": "string"
+						},
+						"save": {
+							"type": "string"
+						},
+						"saving": {
+							"type": "string"
+						},
+						"toastCreated": {
+							"type": "string"
+						},
+						"toastUpdated": {
+							"type": "string"
+						},
+						"toastDeleted": {
+							"type": "string"
+						},
+						"toastPaused": {
+							"type": "string"
+						},
+						"toastResumed": {
+							"type": "string"
+						},
+						"toastSaveFailed": {
+							"type": "string"
+						},
+						"toastDeleteFailed": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"navLabel",
+						"pageTitle",
+						"title",
+						"subtitle",
+						"add",
+						"empty",
+						"emptyDescription",
+						"loadFailed",
+						"statusOk",
+						"statusError",
+						"statusPaused",
+						"statusPending",
+						"statusSyncing",
+						"lastSynced",
+						"actions",
+						"edit",
+						"pause",
+						"resume",
+						"delete",
+						"syncNow",
+						"deleteTitle",
+						"deleteDescription",
+						"deleting",
+						"dialogAddTitle",
+						"dialogEditTitle",
+						"dialogDescription",
+						"provider",
+						"providers",
+						"providerHints",
+						"label",
+						"labelPlaceholder",
+						"email",
+						"host",
+						"port",
+						"tls",
+						"username",
+						"usernameHint",
+						"password",
+						"passwordAuthCode",
+						"passwordAppPassword",
+						"passwordKeep",
+						"interval",
+						"intervalOption",
+						"enabled",
+						"testConnection",
+						"testing",
+						"testOk",
+						"save",
+						"saving",
+						"toastCreated",
+						"toastUpdated",
+						"toastDeleted",
+						"toastPaused",
+						"toastResumed",
+						"toastSaveFailed",
+						"toastDeleteFailed"
+					]
+				}
+			},
+			"required": ["page", "list", "detail", "errors", "accounts"]
 		}
 	},
 	"required": [
@@ -22137,6 +22683,7 @@
 		"publicProject",
 		"press",
 		"landing",
-		"mobile"
+		"mobile",
+		"mail"
 	]
 }
