@@ -67,8 +67,10 @@ Get-ChildItem -Recurse -File -Path (Join-Path $ResDir "web-dist") -Include *.js,
   }
 }
 $Leftover = Get-ChildItem -Recurse -File -Path (Join-Path $ResDir "web-dist") -Include *.js, *.mjs |
-  Select-String -Pattern 'KANEO_(?:API_URL|CLIENT_URL)' -CaseSensitive -List
+  Select-String -Pattern '["''`]KANEO_(?:API_URL|CLIENT_URL)' -CaseSensitive -List
 if ($Leftover) {
+  # Only literals that start with a placeholder are config values; i18n copy
+  # such as "Set KANEO_CLIENT_URL" legitimately mentions the names.
   throw "Unreplaced KANEO_* placeholders remain in web-dist: $($Leftover.Path -join ', ')"
 }
 Write-Host "  Cleared runtime placeholders in $PatchedAssets web asset(s)"
