@@ -65,7 +65,7 @@ export function MailDetail({ messageId, onBack }: MailDetailProps) {
             {t("mail:detail.loadError")}
           </p>
         ) : (
-          <article className="flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-4 px-4 py-6 lg:px-8">
+          <article className="flex w-full max-w-4xl shrink-0 flex-col gap-4 px-4 py-6 lg:px-8">
             <h2 className="break-words font-semibold text-base text-foreground">
               {message.subject || t("mail:list.noSubject")}
             </h2>

@@ -1,6 +1,8 @@
 const BASE_STYLE = [
   ":root{color-scheme:light}",
   "html,body{margin:0;background:#fff}",
+  // The parent sizes the frame to the content; only wide content scrolls.
+  "html{overflow-y:hidden}",
   "body{padding:16px;font:14px/1.55 system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif;color:#1f2328;overflow-wrap:anywhere}",
   "img{max-width:100%;height:auto}",
   "table{max-width:100%}",

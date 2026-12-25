@@ -33,7 +33,8 @@ describe("MailBody", () => {
     await renderBody({ html: "<p>你好</p>" });
     const frame = screen.getByTitle(zh.mail.detail.frameTitle);
 
-    expect(frame.getAttribute("sandbox")).toBe("");
+    // Same origin only, for sizing; never scripts, popups, forms or navigation.
+    expect(frame.getAttribute("sandbox")).toBe("allow-same-origin");
     expect(frame.getAttribute("srcdoc")).toContain("<p>你好</p>");
     expect(frame.getAttribute("srcdoc")).toContain("default-src 'none'");
     expect(screen.queryByText(zh.mail.detail.showRemoteImages)).toBeNull();

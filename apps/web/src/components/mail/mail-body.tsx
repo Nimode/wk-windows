@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { MailMessage } from "@/types/mail";
 import { buildMailSrcdoc, hasRemoteImages } from "./build-mail-srcdoc";
 import { MailNotice } from "./mail-notice";
+import { useAutoHeightFrame } from "./use-auto-height-frame";
 
 type MailBodyProps = {
   message: Pick<
@@ -17,6 +18,7 @@ type MailBodyProps = {
 export function MailBody({ message }: MailBodyProps) {
   const { t } = useTranslation();
   const [allowRemoteImages, setAllowRemoteImages] = useState(false);
+  const { frameRef, height, handleLoad } = useAutoHeightFrame();
 
   if (message.oversized)
     return <MailNotice>{t("mail:detail.oversized")}</MailNotice>;
@@ -24,7 +26,7 @@ export function MailBody({ message }: MailBodyProps) {
   if (message.html) {
     const remote = hasRemoteImages(message.html);
     return (
-      <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex flex-col gap-2">
         {remote && !allowRemoteImages ? (
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 px-3 py-1.5 text-muted-foreground text-xs">
             <span className="flex-1">
@@ -44,13 +46,19 @@ export function MailBody({ message }: MailBodyProps) {
         {message.htmlTruncated ? (
           <MailNotice>{t("mail:detail.htmlTruncated")}</MailNotice>
         ) : null}
-        {/* No allow-scripts, forms, popups or top navigation. */}
+        {/* No allow-scripts, forms, popups or top navigation. Same origin
+            only so this page can read the height; with scripts off and the
+            CSP in the document, the mail itself can never use that access. */}
         <iframe
+          ref={frameRef}
           title={t("mail:detail.frameTitle")}
-          sandbox=""
+          sandbox="allow-same-origin"
           referrerPolicy="no-referrer"
           srcDoc={buildMailSrcdoc(message.html, allowRemoteImages)}
-          className="min-h-80 w-full flex-1 rounded-lg border border-border bg-white"
+          onLoad={handleLoad}
+          // The border sits inside the box (border-box), so add its 2px.
+          style={{ height: height + 2 }}
+          className="block w-full rounded-lg border border-border bg-white"
         />
       </div>
     );
