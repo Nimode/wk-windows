@@ -1,7 +1,9 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { CircleCheck, House, Inbox, Mail } from "lucide-react";
+import { CircleCheck, House, NotebookPen } from "lucide-react";
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
+import { NavCountBadge } from "@/components/nav-count-badge";
+import { NavMail } from "@/components/nav-mail/nav-mail";
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -9,11 +11,8 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import useMailUnreadCount from "@/hooks/queries/mail/use-mail-unread-count";
-import useGetNotifications from "@/hooks/queries/notification/use-get-notifications";
 import useGetAssignedTasks from "@/hooks/queries/task/use-get-assigned-tasks";
 import useActiveWorkspace from "@/hooks/queries/workspace/use-active-workspace";
-import { cn } from "@/lib/cn";
 
 type NavItem = {
   title: string;
@@ -30,33 +29,21 @@ export function NavMain() {
   const pathname = useLocation({
     select: (location) => location.pathname.replace(/\/+$/, ""),
   });
-  const { data: notifications = [] } = useGetNotifications(workspace?.id);
   const { data: assignedTasks } = useGetAssignedTasks(workspace?.id, true);
-  const { data: unreadMailCount } = useMailUnreadCount();
 
   if (!workspace) return null;
 
   const homeUrl = `/dashboard/workspace/${workspace.id}`;
-  const unreadCount = notifications.filter(
-    (notification) => !notification.isRead,
-  ).length;
 
-  const navItems: NavItem[] = [
+  const itemsBeforeMail: NavItem[] = [
     { title: t("navigation:sidebar.home"), icon: House, url: homeUrl },
     {
-      title: t("navigation:sidebar.inbox"),
-      icon: Inbox,
-      url: `${homeUrl}/inbox`,
-      count: unreadCount,
-      emphasizeCount: true,
+      title: t("navigation:sidebar.quickNotes"),
+      icon: NotebookPen,
+      url: `${homeUrl}/quick-notes`,
     },
-    {
-      title: t("navigation:sidebar.mail"),
-      icon: Mail,
-      url: `${homeUrl}/mail`,
-      count: unreadMailCount,
-      emphasizeCount: true,
-    },
+  ];
+  const itemsAfterMail: NavItem[] = [
     {
       title: t("navigation:sidebar.myTasks"),
       icon: CircleCheck,
@@ -65,36 +52,29 @@ export function NavMain() {
     },
   ];
 
+  const renderItem = (item: NavItem) => (
+    <SidebarMenuItem key={item.url}>
+      <SidebarMenuButton
+        tooltip={item.title}
+        isActive={pathname === item.url}
+        size="default"
+        className="h-8 text-sm"
+        onClick={() => navigate({ to: item.url })}
+      >
+        <item.icon aria-hidden />
+        <span>{item.title}</span>
+        <NavCountBadge count={item.count} emphasize={item.emphasizeCount} />
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+
   return (
     <SidebarGroup className="gap-1 p-2">
       <SidebarGroupContent>
         <SidebarMenu className="gap-0.5">
-          {navItems.map((item) => (
-            <SidebarMenuItem key={item.url}>
-              <SidebarMenuButton
-                tooltip={item.title}
-                isActive={pathname === item.url}
-                size="default"
-                className="h-8 text-sm"
-                onClick={() => navigate({ to: item.url })}
-              >
-                <item.icon aria-hidden />
-                <span>{item.title}</span>
-                {item.count ? (
-                  <span
-                    className={cn(
-                      "ml-auto flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full px-1 text-[11px] tabular-nums",
-                      item.emphasizeCount
-                        ? "bg-foreground font-semibold text-background"
-                        : "font-medium text-muted-foreground",
-                    )}
-                  >
-                    {item.count > 99 ? "99+" : item.count}
-                  </span>
-                ) : null}
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
+          {itemsBeforeMail.map(renderItem)}
+          <NavMail workspaceId={workspace.id} pathname={pathname} />
+          {itemsAfterMail.map(renderItem)}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>

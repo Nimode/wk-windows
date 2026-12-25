@@ -104,9 +104,8 @@ function useApplyMailAction() {
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: mailQueryKeys.messages });
-      void queryClient.invalidateQueries({
-        queryKey: mailQueryKeys.unreadCount,
-      });
+      // The accounts carry the sidebar's unread counts.
+      void queryClient.invalidateQueries({ queryKey: mailQueryKeys.accounts });
     },
   });
 }

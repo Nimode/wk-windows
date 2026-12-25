@@ -1,4 +1,6 @@
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
   MailIcon,
   PauseIcon,
   PencilIcon,
@@ -23,9 +25,18 @@ import { getMailAccountStatus } from "./get-mail-account-status";
 type MailAccountRowProps = {
   account: MailAccount;
   onEdit: (account: MailAccount) => void;
+  /** Moves the account one place up; undefined for the first one. */
+  onMoveUp?: () => void;
+  /** Moves the account one place down; undefined for the last one. */
+  onMoveDown?: () => void;
 };
 
-export function MailAccountRow({ account, onEdit }: MailAccountRowProps) {
+export function MailAccountRow({
+  account,
+  onEdit,
+  onMoveUp,
+  onMoveDown,
+}: MailAccountRowProps) {
   const { t } = useTranslation();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { mutate: update, isPending: updating } = useUpdateMailAccount();
@@ -68,6 +79,7 @@ export function MailAccountRow({ account, onEdit }: MailAccountRowProps) {
           <StatusBadge tone={status.tone}>{t(status.labelKey)}</StatusBadge>
         }
         description={description}
+        className="ps-2"
       >
         <RowActionsMenu
           label={t("mail:accounts.actions", { label: account.label })}
@@ -110,6 +122,20 @@ export function MailAccountRow({ account, onEdit }: MailAccountRowProps) {
                       successMessage: t("mail:accounts.toastResumed"),
                     }),
                 },
+            {
+              id: "move-up",
+              label: t("mail:accounts.moveUp"),
+              icon: ArrowUpIcon,
+              disabled: !onMoveUp,
+              onSelect: () => onMoveUp?.(),
+            },
+            {
+              id: "move-down",
+              label: t("mail:accounts.moveDown"),
+              icon: ArrowDownIcon,
+              disabled: !onMoveDown,
+              onSelect: () => onMoveDown?.(),
+            },
             {
               id: "delete",
               label: t("mail:accounts.delete"),

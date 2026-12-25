@@ -30,6 +30,7 @@ const account: MailAccount = {
   lastSyncError: null,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
+  inboxUnread: 0,
 };
 
 describe("mail account form state", () => {

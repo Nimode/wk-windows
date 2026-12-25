@@ -1,137 +1,98 @@
-import { Mail } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import WorkspaceLayout from "@/components/common/workspace-layout";
 import PageTitle from "@/components/page-title";
-import useApplyMailAction from "@/hooks/mutations/mail/use-apply-mail-action";
+import useAuth from "@/components/providers/auth-provider/hooks/use-auth";
+import { Button } from "@/components/ui/button";
 import useMailAccounts from "@/hooks/queries/mail/use-mail-accounts";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { cn } from "@/lib/cn";
-import type {
-  MailMessageFilters,
-  MailMessageSummary,
-  MailView,
-} from "@/types/mail";
-import { MailDetail } from "./mail-detail";
-import { MailListPane } from "./mail-list-pane";
+import { readLastMailAccount, writeLastMailAccount } from "./last-mail-account";
+import { MailMailbox } from "./mail-mailbox";
 import { MailNoAccounts } from "./mail-no-accounts";
 import { MailSyncButton } from "./mail-sync-button";
+import { resolveMailAccountId } from "./resolve-mail-account";
 
-export function MailPage() {
+type MailPageProps = {
+  /** The account named in the URL, if any. */
+  requestedAccountId?: string;
+  /** A message of that account to open, from a quick note's mail link. */
+  requestedMessageId?: string;
+  /** Put this account in the URL in place of a missing or unknown one. */
+  onRedirect: (accountId: string) => void;
+};
+
+/** One mailbox at a time; the URL says which. */
+export function MailPage({
+  requestedAccountId,
+  requestedMessageId,
+  onRedirect,
+}: MailPageProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const userId = user?.id;
   const accountsQuery = useMailAccounts({ poll: true });
   const accounts = useMemo(
     () => accountsQuery.data ?? [],
     [accountsQuery.data],
   );
-  const [view, setView] = useState<MailView>("inbox");
-  const [accountId, setAccountId] = useState<string>();
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const [search, setSearch] = useState("");
-  const q = useDebouncedValue(search.trim(), 300);
-  // Ignore a filter for an account that has since been deleted.
-  const activeAccountId = accounts.some((account) => account.id === accountId)
-    ? accountId
+  const accountId = accountsQuery.isSuccess
+    ? resolveMailAccountId(
+        accounts,
+        requestedAccountId,
+        readLastMailAccount(userId),
+      )
     : undefined;
-  const filters = useMemo<MailMessageFilters>(
-    () => ({ view, accountId: activeAccountId, unreadOnly, q }),
-    [view, activeAccountId, unreadOnly, q],
-  );
-  const { mutate: applyAction } = useApplyMailAction();
-  const [selectedId, setSelectedId] = useState<string>();
-  const [wentBack, setWentBack] = useState(false);
+  const account = accounts.find((item) => item.id === accountId);
 
-  const handleOpen = (message: MailMessageSummary) => {
-    setSelectedId(message.id);
-    if (!message.isRead) {
-      // Whether the server hears about it is the user's sync-on-open choice.
-      applyAction({
-        action: "markRead",
-        ids: [message.id],
-        opened: true,
-        silent: true,
-      });
+  useEffect(() => {
+    if (accountId && accountId !== requestedAccountId) onRedirect(accountId);
+  }, [accountId, requestedAccountId, onRedirect]);
+
+  // Remembered once the URL shows it, so a redirect never overwrites it.
+  useEffect(() => {
+    if (accountId && accountId === requestedAccountId) {
+      writeLastMailAccount(userId, accountId);
     }
-  };
+  }, [accountId, requestedAccountId, userId]);
 
-  const handleRemoved = (ids: readonly string[]) => {
-    if (selectedId && ids.includes(selectedId)) setSelectedId(undefined);
-  };
-
-  const handleViewChange = (next: MailView) => {
-    setView(next);
-    setSelectedId(undefined);
-  };
-
-  const noAccounts = accountsQuery.isSuccess && accounts.length === 0;
+  const title = account
+    ? t("mail:page.accountTitle", { label: account.label })
+    : t("mail:page.title");
 
   return (
     <>
-      <PageTitle title={t("mail:page.title")} />
+      <PageTitle title={title} />
       <WorkspaceLayout
-        title={t("mail:page.title")}
-        headerActions={
-          accounts.length > 0 ? <MailSyncButton accounts={accounts} /> : null
-        }
+        title={title}
+        headerActions={account ? <MailSyncButton account={account} /> : null}
       >
-        {noAccounts ? (
+        {account ? (
+          // Keyed: another mailbox, or a linked message, starts with fresh
+          // filters and selection.
+          <MailMailbox
+            key={`${account.id}:${requestedMessageId ?? ""}`}
+            account={account}
+            initialMessageId={
+              account.id === requestedAccountId ? requestedMessageId : undefined
+            }
+          />
+        ) : accountsQuery.isSuccess ? (
           <MailNoAccounts />
-        ) : (
-          // Flex sizing (not percentage heights) bounds both panes to the page,
-          // and overflow-hidden keeps a tall mail from scrolling the whole page.
-          <div className="flex h-full min-h-0 overflow-hidden">
-            {/* One pane at a time below lg: the list, or the opened message. */}
-            <div
-              className={cn(
-                "flex min-h-0 w-full shrink-0 flex-col overflow-hidden border-border/60 lg:flex lg:w-[26rem] lg:border-r",
-                selectedId && "hidden",
-                wentBack &&
-                  "max-lg:transition-[translate,opacity] max-lg:duration-200 max-lg:ease-out max-lg:starting:-translate-x-6 max-lg:starting:opacity-0 motion-reduce:max-lg:starting:translate-x-0",
-              )}
+        ) : accountsQuery.isError ? (
+          <div className="flex flex-col items-start gap-3 p-5">
+            <p role="alert" className="text-muted-foreground text-sm">
+              {t("mail:page.loadError")}
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => void accountsQuery.refetch()}
             >
-              <MailListPane
-                accounts={accounts}
-                accountsPending={accountsQuery.isPending}
-                filters={filters}
-                search={search}
-                selectedId={selectedId}
-                onViewChange={handleViewChange}
-                onAccountChange={setAccountId}
-                onUnreadOnlyChange={setUnreadOnly}
-                onSearchChange={setSearch}
-                onOpen={handleOpen}
-                onRemoved={handleRemoved}
-              />
-            </div>
-            <div
-              className={cn(
-                "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden max-lg:transition-[translate,opacity] max-lg:duration-200 max-lg:ease-out max-lg:starting:translate-x-6 max-lg:starting:opacity-0 motion-reduce:max-lg:starting:translate-x-0",
-                !selectedId && "hidden lg:flex",
-              )}
-            >
-              {selectedId ? (
-                <MailDetail
-                  key={selectedId}
-                  messageId={selectedId}
-                  onBack={() => {
-                    setWentBack(true);
-                    setSelectedId(undefined);
-                  }}
-                  onRemoved={() => setSelectedId(undefined)}
-                />
-              ) : (
-                <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-                  <Mail
-                    aria-hidden="true"
-                    className="size-5 text-muted-foreground/50"
-                  />
-                  <p className="text-muted-foreground text-sm">
-                    {t("mail:page.selectPrompt")}
-                  </p>
-                </div>
-              )}
-            </div>
+              {t("common:error.tryAgain")}
+            </Button>
           </div>
+        ) : (
+          <p role="status" className="p-5 text-muted-foreground text-sm">
+            {t("common:empty.loading")}
+          </p>
         )}
       </WorkspaceLayout>
     </>

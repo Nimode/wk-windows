@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
+import { NotificationBell } from "@/components/notification-bell/notification-bell";
 import Search from "@/components/search";
 import {
   DropdownMenu,
@@ -192,6 +193,7 @@ export function WorkspaceSwitcher() {
 
         <div className="flex items-center gap-0.5">
           <Search />
+          <NotificationBell />
           <div className="h-8 w-8 shrink-0">
             <UserAvatar />
           </div>

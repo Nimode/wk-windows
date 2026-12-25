@@ -14,6 +14,7 @@ const row = {
   password: "mail:v1:iv.tag.ciphertext",
   enabled: true,
   syncIntervalMinutes: 5,
+  sortOrder: 0,
   uidValidity: 1,
   lastSeenUid: 10,
   lastSyncAt: null,

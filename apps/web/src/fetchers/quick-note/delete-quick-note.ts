@@ -1,8 +1,10 @@
 import { client } from "@kaneo/libs";
 import { HttpError } from "@/lib/http-error";
 
-async function getMailUnreadCount() {
-  const response = await client.mail.messages["unread-count"].$get();
+async function deleteQuickNote(id: string) {
+  const response = await client["quick-note"][":id"].$delete({
+    param: { id },
+  });
 
   if (!response.ok) {
     throw await HttpError.fromResponse(response);
@@ -11,4 +13,4 @@ async function getMailUnreadCount() {
   return response.json();
 }
 
-export default getMailUnreadCount;
+export default deleteQuickNote;

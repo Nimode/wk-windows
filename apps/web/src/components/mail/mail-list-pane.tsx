@@ -14,19 +14,20 @@ import type {
 import { MailBatchBar } from "./mail-batch-bar";
 import { MailDeleteForeverDialog } from "./mail-delete-forever-dialog";
 import { MailEmptyTrashButton } from "./mail-empty-trash-button";
+import { MailMailboxHeading } from "./mail-mailbox-heading";
 import { MailMessageList } from "./mail-message-list";
 import { MailToolbar } from "./mail-toolbar";
 import { MailViewTabs } from "./mail-view-tabs";
+import { selectedIdsInAccount } from "./selected-ids-in-account";
 import { useMailSelection } from "./use-mail-selection";
 
 type MailListPaneProps = {
-  accounts: MailAccount[];
-  accountsPending: boolean;
+  /** The mailbox shown; `filters.accountId` is its id. */
+  account: MailAccount;
   filters: MailMessageFilters;
   search: string;
   selectedId?: string;
   onViewChange: (view: MailView) => void;
-  onAccountChange: (accountId?: string) => void;
   onUnreadOnlyChange: (unreadOnly: boolean) => void;
   onSearchChange: (search: string) => void;
   onOpen: (message: MailMessageSummary) => void;
@@ -48,13 +49,11 @@ function isInsideDialog(target: EventTarget | null): boolean {
 }
 
 export function MailListPane({
-  accounts,
-  accountsPending,
+  account,
   filters,
   search,
   selectedId,
   onViewChange,
-  onAccountChange,
   onUnreadOnlyChange,
   onSearchChange,
   onOpen,
@@ -76,13 +75,7 @@ export function MailListPane({
   );
   const selection = useMailSelection(
     orderedIds,
-    [filters.view, filters.accountId ?? "", filters.unreadOnly, filters.q].join(
-      "|",
-    ),
-  );
-  const accountLabels = useMemo(
-    () => new Map(accounts.map((account) => [account.id, account.label])),
-    [accounts],
+    [filters.view, filters.accountId, filters.unreadOnly, filters.q].join("|"),
   );
   const { hasSelection, clear } = selection;
 
@@ -96,7 +89,15 @@ export function MailListPane({
   }, [hasSelection, clear]);
 
   const run = (action: MailMessageAction) => {
-    const ids = selection.selectedIds;
+    const ids = selectedIdsInAccount(
+      messages,
+      selection.selectedIds,
+      filters.accountId,
+    );
+    if (ids.length === 0) {
+      selection.clear();
+      return;
+    }
     applyAction({ action, ids }, { onSettled: () => selection.clear() });
     if (LEAVES_VIEW.has(action)) onRemoved(ids);
   };
@@ -106,13 +107,10 @@ export function MailListPane({
     else run(action);
   };
 
-  const activeAccount = accounts.find(
-    (account) => account.id === filters.accountId,
-  );
-
   return (
     <>
       <div className="border-border/60 border-b px-3 pt-3">
+        <MailMailboxHeading account={account} />
         <MailViewTabs
           view={filters.view}
           counts={counts}
@@ -129,25 +127,22 @@ export function MailListPane({
         />
       ) : (
         <MailToolbar
-          accounts={accounts}
-          accountId={filters.accountId}
           unreadOnly={filters.unreadOnly}
           search={search}
-          onAccountChange={onAccountChange}
           onUnreadOnlyChange={onUnreadOnlyChange}
           onSearchChange={onSearchChange}
           trailing={
             filters.view === "trash" && messages.length > 0 ? (
               <MailEmptyTrashButton
-                accountId={filters.accountId}
-                accountLabel={activeAccount?.label}
+                accountId={account.id}
+                accountLabel={account.label}
               />
             ) : null
           }
         />
       )}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {messagesQuery.isPending || accountsPending ? (
+        {messagesQuery.isPending ? (
           <p role="status" className="p-5 text-muted-foreground text-sm">
             {t("common:empty.loading")}
           </p>
@@ -167,11 +162,7 @@ export function MailListPane({
           <MailMessageList
             view={filters.view}
             messages={messages}
-            accountLabels={accountLabels}
-            showAccount={accounts.length > 1 && !filters.accountId}
-            filtered={Boolean(
-              filters.accountId || filters.unreadOnly || filters.q,
-            )}
+            filtered={Boolean(filters.unreadOnly || filters.q)}
             selectedId={selectedId}
             hasMore={messagesQuery.hasNextPage}
             loadingMore={messagesQuery.isFetchingNextPage}

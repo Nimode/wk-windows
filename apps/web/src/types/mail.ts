@@ -75,9 +75,10 @@ export type MailTrustedSender = InferResponseType<
   200
 >[number];
 
+/** List filters; mail is always viewed one account at a time. */
 export type MailMessageFilters = {
   view: MailView;
-  accountId?: string;
+  accountId: string;
   unreadOnly: boolean;
   q: string;
 };

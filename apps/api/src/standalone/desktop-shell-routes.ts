@@ -1,14 +1,17 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, count, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type { ApiEnvironment } from "../api-environment";
 import db from "../database";
-import { mailAccountTable, mailMessageTable } from "../database/schema";
+import { mailAccountTable } from "../database/schema";
 import { MAIL_SYNC_CONCURRENCY } from "../mail/limits";
 import { runWithConcurrency } from "../mail/sync/run-with-concurrency";
 import { syncMailAccount } from "../mail/sync/sync-account";
+import { getDesktopMailUnread } from "./desktop-mail-unread";
+import { getDesktopReminders } from "./desktop-reminders";
 import { isStandaloneDesktopMode } from "./paths";
+import { parseReminderCursor } from "./reminder-cursor";
 
 const TOKEN_HEADER = "x-wk-desktop-token";
 
@@ -42,7 +45,8 @@ async function syncAllEnabledAccounts() {
  * not part of the public API: they only exist when the shell started this
  * sidecar with a per-launch token, and every request must carry that token.
  * The desktop app has a single local user, so counts cover all local INBOX
- * mail; the trash is not counted.
+ * mail, in total and per enabled account; the trash is not counted. Task
+ * reminders likewise cover every local user.
  */
 export function registerDesktopShellRoutes(api: OpenAPIHono<ApiEnvironment>) {
   const token = process.env.WK_DESKTOP_TOKEN?.trim() ?? "";
@@ -57,17 +61,13 @@ export function registerDesktopShellRoutes(api: OpenAPIHono<ApiEnvironment>) {
     await next();
   });
 
-  shell.get("/mail-unread", async (c) => {
-    const [row] = await db
-      .select({ count: count() })
-      .from(mailMessageTable)
-      .where(
-        and(
-          eq(mailMessageTable.folder, "inbox"),
-          eq(mailMessageTable.isRead, false),
-        ),
-      );
-    return c.json({ count: row?.count ?? 0 });
+  shell.get("/mail-unread", async (c) => c.json(await getDesktopMailUnread()));
+
+  // Task reminders for Windows notifications; see getDesktopReminders.
+  shell.get("/reminders", async (c) => {
+    const cursor = parseReminderCursor(c.req.query("after"));
+    if (cursor === null) return c.json({ message: "Invalid cursor" }, 400);
+    return c.json(await getDesktopReminders(cursor));
   });
 
   // Returns at once: the tray polls the unread count for the outcome.

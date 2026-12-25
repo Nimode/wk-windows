@@ -9,8 +9,6 @@ import type { MailSelectionGesture } from "./use-mail-selection";
 type MailMessageListProps = {
   view: MailView;
   messages: MailMessageSummary[];
-  accountLabels: ReadonlyMap<string, string>;
-  showAccount: boolean;
   filtered: boolean;
   selectedId?: string;
   hasMore: boolean;
@@ -32,8 +30,6 @@ const EMPTY_KEYS: Record<MailView, string> = {
 export function MailMessageList({
   view,
   messages,
-  accountLabels,
-  showAccount,
   filtered,
   selectedId,
   hasMore,
@@ -72,9 +68,6 @@ export function MailMessageList({
           <MailListItem
             key={message.id}
             message={message}
-            accountLabel={
-              showAccount ? accountLabels.get(message.accountId) : undefined
-            }
             isSelected={message.id === selectedId}
             isChecked={isChecked(message.id)}
             selectionMode={selectionMode}

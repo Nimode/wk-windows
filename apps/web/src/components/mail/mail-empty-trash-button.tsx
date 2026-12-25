@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import useEmptyMailTrash from "@/hooks/mutations/mail/use-empty-mail-trash";
 
 type MailEmptyTrashButtonProps = {
-  /** Empties only this account's Trash; all accounts when undefined. */
-  accountId?: string;
-  accountLabel?: string;
+  /** Empties only this account's Trash. */
+  accountId: string;
+  accountLabel: string;
   disabled?: boolean;
 };
 
@@ -37,11 +37,7 @@ export function MailEmptyTrashButton({
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title={
-          accountLabel
-            ? t("mail:trash.emptyAccountTitle", { label: accountLabel })
-            : t("mail:trash.emptyAllTitle")
-        }
+        title={t("mail:trash.emptyAccountTitle", { label: accountLabel })}
         description={t("mail:trash.emptyDescription")}
         confirmLabel={t("mail:trash.empty")}
         pendingLabel={t("mail:trash.emptying")}

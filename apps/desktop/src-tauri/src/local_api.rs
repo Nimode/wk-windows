@@ -5,6 +5,9 @@ use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::time::Duration;
 
+use crate::mail_unread::{parse_mail_unread, MailUnread};
+use crate::reminders::{parse_reminders, reminders_path, ReminderBatch};
+
 const MAX_RESPONSE: usize = 64 * 1024;
 const TOKEN_HEADER: &str = "X-WK-Desktop-Token";
 
@@ -67,8 +70,8 @@ pub fn is_wk_sidecar(port: u16) -> bool {
         .unwrap_or(false)
 }
 
-/// Unread local mail, or None when the sidecar is not answering.
-pub fn unread_mail_count(port: u16, token: &str) -> Option<u64> {
+/// Unread local mail per mailbox, or None when the sidecar is not answering.
+pub fn unread_mail(port: u16, token: &str) -> Option<MailUnread> {
     let response = send(
         port,
         "GET",
@@ -79,14 +82,7 @@ pub fn unread_mail_count(port: u16, token: &str) -> Option<u64> {
     if response.status != 200 {
         return None;
     }
-    // A chunked body still holds the JSON text unbroken: {"count":3}
-    let after = response.body.split_once("\"count\":")?.1;
-    let digits: String = after
-        .trim_start()
-        .chars()
-        .take_while(|c| c.is_ascii_digit())
-        .collect();
-    digits.parse().ok()
+    parse_mail_unread(&response.body)
 }
 
 /// Starts a sync of every enabled mail account; it runs in the background.
@@ -100,4 +96,20 @@ pub fn start_mail_sync(port: u16, token: &str) -> bool {
     )
     .map(|response| response.status == 202)
     .unwrap_or(false)
+}
+
+/// Task reminders after cursor, or where they end now without one. None
+/// when the sidecar is not answering.
+pub fn task_reminders(port: u16, token: &str, cursor: Option<&str>) -> Option<ReminderBatch> {
+    let response = send(
+        port,
+        "GET",
+        &reminders_path(cursor),
+        Some(token),
+        Duration::from_secs(5),
+    )?;
+    if response.status != 200 {
+        return None;
+    }
+    parse_reminders(&response.body)
 }

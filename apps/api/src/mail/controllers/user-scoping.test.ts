@@ -60,6 +60,7 @@ const { deleteMailAccount } = await import("./delete-account");
 const { getMailMessage } = await import("./get-message");
 const { getMailUnreadCount } = await import("./get-unread-count");
 const { listMailAccounts } = await import("./list-accounts");
+const { reorderMailAccounts } = await import("./reorder-accounts");
 const { listMailMessages } = await import("./list-messages");
 const { openMailAttachment } = await import("./open-attachment");
 const { setMailMessageRead } = await import("./set-message-read");
@@ -272,6 +273,71 @@ describe("mail accounts", () => {
       404,
     );
     expect((await listMailAccounts(ALICE))[0]?.label).toBe("Work");
+  });
+
+  it("lists new accounts last and keeps a saved order per user", async () => {
+    const work = await createMailAccount(ALICE, accountInput);
+    const home = await createMailAccount(ALICE, {
+      ...accountInput,
+      label: "Home",
+    });
+    const bobs = await createMailAccount(BOB, {
+      ...accountInput,
+      label: "Bob",
+    });
+    const labels = async (userId: string) =>
+      (await listMailAccounts(userId)).map((account) => account.label);
+    expect(await labels(ALICE)).toEqual(["Work", "Home"]);
+
+    const reordered = await reorderMailAccounts(ALICE, [home.id, work.id]);
+    expect(reordered.map((account) => account.id)).toEqual([home.id, work.id]);
+    await createMailAccount(ALICE, { ...accountInput, label: "Third" });
+    expect(await labels(ALICE)).toEqual(["Home", "Work", "Third"]);
+    expect(await labels(BOB)).toEqual(["Bob"]);
+
+    const before = await labels(ALICE);
+    const all = (await listMailAccounts(ALICE)).map((account) => account.id);
+    for (const ids of [
+      [home.id, work.id],
+      [...all, bobs.id],
+      [all[0], ...all.slice(0, -1)],
+      [bobs.id],
+    ] as string[][]) {
+      await expectStatus(reorderMailAccounts(ALICE, ids), 400);
+    }
+    await expectStatus(reorderMailAccounts(BOB, [work.id]), 400);
+    expect(await labels(ALICE)).toEqual(before);
+    expect(await labels(BOB)).toEqual(["Bob"]);
+  });
+
+  it("counts unread INBOX mail per account in the list", async () => {
+    const work = await createMailAccount(ALICE, accountInput);
+    const home = await createMailAccount(ALICE, {
+      ...accountInput,
+      label: "Home",
+    });
+    const owner = (id: string) => ({ id, userId: ALICE });
+    await storeMessage(owner(work.id), 1, record(1, "<w1@x>"));
+    await storeMessage(owner(work.id), 1, record(2, "<w2@x>"));
+    await storeMessage(owner(work.id), 1, record(3, "<w3@x>"), "trash");
+    await storeMessage(owner(home.id), 1, record(1, "<h1@x>"));
+    const [homeMessage] = await state.db
+      .select()
+      .from(mailMessageTable)
+      .where(eq(mailMessageTable.accountId, home.id));
+    if (!homeMessage) throw new Error("fixture missing");
+    await setMailMessageRead(ALICE, homeMessage.id, true);
+
+    const unread = (await listMailAccounts(ALICE)).map((account) => [
+      account.label,
+      account.inboxUnread,
+    ]);
+    expect(unread).toEqual([
+      ["Work", 2],
+      ["Home", 0],
+    ]);
+    expect(await getMailUnreadCount(ALICE)).toEqual({ count: 2 });
+    expect(await listMailAccounts(BOB)).toEqual([]);
   });
 
   it("deletes the account's stored mail with it", async () => {

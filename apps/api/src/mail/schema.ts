@@ -1,7 +1,11 @@
 import { pagingNumber, z } from "../openapi";
 import { MAIL_MESSAGE_ACTIONS } from "./actions/message-action";
 import { MAIL_VIEWS } from "./folders";
-import { MAIL_ACTION_MAX_IDS, MAIL_SYNC_INTERVALS } from "./limits";
+import {
+  MAIL_ACTION_MAX_IDS,
+  MAIL_REORDER_MAX_IDS,
+  MAIL_SYNC_INTERVALS,
+} from "./limits";
 import { MAIL_PROVIDERS } from "./providers";
 
 const host = z
@@ -89,6 +93,17 @@ export const testMailConnectionBody = z.object({
   secure,
   username: username.optional(),
   password: z.string().max(512).optional(),
+});
+
+export const reorderMailAccountsBody = z.object({
+  ids: z
+    .array(z.string().min(1).max(64))
+    .min(1)
+    .max(MAIL_REORDER_MAX_IDS)
+    .openapi({
+      description:
+        "Every one of the user's mail account ids, once each, in the new order.",
+    }),
 });
 
 export const mailAccountParam = z.object({ id: z.string().min(1) });

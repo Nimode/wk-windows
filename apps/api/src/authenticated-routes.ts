@@ -25,6 +25,7 @@ import notification from "./notification";
 import notificationPreferences from "./notification-preferences";
 import oauth from "./oauth";
 import project from "./project";
+import quickNote from "./quick-note";
 import search from "./search";
 import slackIntegration from "./slack-integration";
 import task from "./task";
@@ -51,6 +52,7 @@ export function registerAuthenticatedRoutes(api: OpenAPIHono<ApiEnvironment>) {
   const labelApi = api.route("/label", label);
   const mailApi = api.route("/mail", mail);
   const notificationApi = api.route("/notification", notification);
+  const quickNoteApi = api.route("/quick-note", quickNote);
   const notificationPreferencesApi = api.route(
     "/notification-preferences",
     notificationPreferences,
@@ -124,6 +126,7 @@ export function registerAuthenticatedRoutes(api: OpenAPIHono<ApiEnvironment>) {
     labelApi,
     mailApi,
     notificationApi,
+    quickNoteApi,
     notificationPreferencesApi,
     searchApi,
     integrationSyncApi,

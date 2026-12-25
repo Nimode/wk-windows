@@ -4,6 +4,10 @@ mod close_behavior;
 mod desktop_runtime;
 mod desktop_settings;
 mod local_api;
+mod mail_tooltip;
+mod mail_unread;
+mod reminder_notifier;
+mod reminders;
 #[cfg(windows)]
 mod session_end;
 mod tray;
@@ -344,6 +348,8 @@ fn main() {
             Some(vec![BACKGROUND_ARG]),
         ))
         .plugin(tauri_plugin_dialog::init())
+        // Used from Rust only (task reminders), so no capability is needed.
+        .plugin(tauri_plugin_notification::init())
         .manage(Mutex::new(SidecarState {
             stdin: None,
             child: None,
@@ -409,6 +415,7 @@ fn main() {
                             let _ = window.eval(&js);
                         }
                         tray::start_tooltip_updates(window_handle.clone());
+                        reminder_notifier::start_reminder_notifications(window_handle.clone());
                         return;
                     }
 

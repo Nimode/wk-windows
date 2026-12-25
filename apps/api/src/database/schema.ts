@@ -1878,6 +1878,8 @@ export const mailAccountTable = pgTable(
     password: text("password").notNull(),
     enabled: boolean("enabled").default(true).notNull(),
     syncIntervalMinutes: integer("sync_interval_minutes").default(5).notNull(),
+    // The user's order of their accounts; lists sort by it, then created_at, id.
+    sortOrder: integer("sort_order").default(0).notNull(),
     lastSyncAt: timestamp("last_sync_at", { mode: "date" }),
     lastSyncStatus: text("last_sync_status"),
     lastSyncErrorCode: text("last_sync_error_code"),
@@ -2080,5 +2082,49 @@ export const mailAttachmentTable = pgTable(
   },
   (table) => [
     index("mail_attachment_mailMessageId_idx").on(table.mailMessageId),
+  ],
+);
+
+// Quick notes belong to the user, not a workspace. The links to a task and a
+// mail survive as plain notes when those are deleted.
+export const quickNoteTable = pgTable(
+  "quick_note",
+  {
+    id: text("id")
+      .$defaultFn(() => createId())
+      .primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => userTable.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    content: text("content").notNull(),
+    isDone: boolean("is_done").default(false).notNull(),
+    doneAt: timestamp("done_at", { mode: "date" }),
+    convertedTaskId: text("converted_task_id").references(() => taskTable.id, {
+      onDelete: "set null",
+      onUpdate: "cascade",
+    }),
+    sourceMailMessageId: text("source_mail_message_id").references(
+      () => mailMessageTable.id,
+      { onDelete: "set null", onUpdate: "cascade" },
+    ),
+    createdAt: timestamp("created_at", { mode: "date" })
+      .default(utcNow)
+      .notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" })
+      .default(utcNow)
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("quick_note_user_done_created_idx").on(
+      table.userId,
+      table.isDone,
+      table.createdAt,
+    ),
+    index("quick_note_converted_task_idx").on(table.convertedTaskId),
+    index("quick_note_source_mail_idx").on(table.sourceMailMessageId),
   ],
 );

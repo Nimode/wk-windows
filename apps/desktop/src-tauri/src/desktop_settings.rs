@@ -17,10 +17,22 @@ pub enum CloseAction {
     Exit,
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+// Fields missing from an older settings file take the values of `default()`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct DesktopSettings {
     pub close_action: CloseAction,
+    /// Windows notifications for task due-date and overdue reminders.
+    pub task_reminders: bool,
+}
+
+impl Default for DesktopSettings {
+    fn default() -> Self {
+        Self {
+            close_action: CloseAction::default(),
+            task_reminders: true,
+        }
+    }
 }
 
 fn settings_path(data_dir: &Path) -> PathBuf {
@@ -43,4 +55,36 @@ pub fn save(data_dir: &Path, settings: &DesktopSettings) -> std::io::Result<()> 
         .map_err(|err| std::io::Error::new(std::io::ErrorKind::Other, err))?;
     std::fs::write(&temp, text)?;
     std::fs::rename(&temp, &path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(text: &str) -> DesktopSettings {
+        serde_json::from_str(text).expect("settings")
+    }
+
+    #[test]
+    fn older_files_turn_reminders_on() {
+        let settings = parse(r#"{"closeAction":"tray"}"#);
+        assert_eq!(settings.close_action, CloseAction::Tray);
+        assert!(settings.task_reminders);
+        assert!(parse("{}").task_reminders);
+    }
+
+    #[test]
+    fn keeps_reminders_off_once_chosen() {
+        let settings = parse(r#"{"closeAction":"exit","taskReminders":false}"#);
+        assert!(!settings.task_reminders);
+        let text = serde_json::to_string(&settings).expect("json");
+        assert!(text.contains("\"taskReminders\":false"));
+    }
+
+    #[test]
+    fn defaults_ask_on_close_and_notify() {
+        let settings = DesktopSettings::default();
+        assert_eq!(settings.close_action, CloseAction::Ask);
+        assert!(settings.task_reminders);
+    }
 }

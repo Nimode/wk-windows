@@ -15,6 +15,7 @@ use crate::desktop_settings::{self, CloseAction, DesktopSettings};
 pub struct TrayCheckItems {
     pub autostart: CheckMenuItem<Wry>,
     pub close_to_tray: CheckMenuItem<Wry>,
+    pub task_reminders: CheckMenuItem<Wry>,
 }
 
 pub struct DesktopRuntime {
@@ -66,6 +67,21 @@ impl DesktopRuntime {
             .and_then(|items| items.as_ref().map(|items| items.close_to_tray.clone()));
         if let Some(item) = item {
             let _ = item.set_checked(action != CloseAction::Exit);
+        }
+    }
+
+    pub fn task_reminders_enabled(&self) -> bool {
+        self.settings
+            .lock()
+            .map(|settings| settings.task_reminders)
+            .unwrap_or(true)
+    }
+
+    /// Saves the tray switch for Windows task reminder notifications.
+    pub fn set_task_reminders(&self, enabled: bool) {
+        if let Ok(mut settings) = self.settings.lock() {
+            settings.task_reminders = enabled;
+            let _ = desktop_settings::save(&self.data_dir, &settings);
         }
     }
 }

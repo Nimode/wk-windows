@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Inbox } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import WorkspaceLayout from "@/components/common/workspace-layout";
 import { InboxDetail } from "@/components/inbox/inbox-detail";
 import { InboxList } from "@/components/inbox/inbox-list";
+import { parseInboxSearch } from "@/components/inbox/parse-inbox-search";
 import { Button } from "@/components/ui/button";
 import PageTitle from "@/components/page-title";
 import useMarkNotificationAsRead from "@/hooks/mutations/notification/use-mark-notification-as-read";
@@ -15,17 +16,24 @@ import type { Notification } from "@/types/notification";
 export const Route = createFileRoute(
   "/_layout/_authenticated/dashboard/workspace/$workspaceId/inbox",
 )({
+  validateSearch: parseInboxSearch,
   component: RouteComponent,
 });
 
 function RouteComponent() {
   const { t } = useTranslation();
   const { workspaceId } = Route.useParams();
+  const { notification: linkedId } = Route.useSearch();
   const { data, isPending, isError, refetch } =
     useGetNotifications(workspaceId);
   const { mutate: markAsRead } = useMarkNotificationAsRead();
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedId, setSelectedId] = useState<string | undefined>(linkedId);
   const [wentBack, setWentBack] = useState(false);
+
+  // The sidebar bell links here with the notification to open.
+  useEffect(() => {
+    if (linkedId) setSelectedId(linkedId);
+  }, [linkedId]);
 
   const notifications = data ?? [];
   const selected = notifications.find(

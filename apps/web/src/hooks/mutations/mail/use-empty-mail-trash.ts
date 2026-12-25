@@ -11,7 +11,7 @@ function useEmptyMailTrash() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (accountId?: string) => emptyMailTrash(accountId),
+    mutationFn: (accountId: string) => emptyMailTrash(accountId),
     onSuccess: (result) => {
       const summary = summarizeMailAction(result);
       if (summary.failed === 0) {

@@ -10,7 +10,6 @@ import type { MailSelectionGesture } from "./use-mail-selection";
 
 type MailListItemProps = {
   message: MailMessageSummary;
-  accountLabel?: string;
   isSelected: boolean;
   isChecked: boolean;
   /** Checkboxes stay visible once anything is selected. */
@@ -25,7 +24,6 @@ function gestureOf(event: Event | undefined): MailSelectionGesture {
 
 export function MailListItem({
   message,
-  accountLabel,
   isSelected,
   isChecked,
   selectionMode,
@@ -135,14 +133,8 @@ export function MailListItem({
         >
           {subject}
         </span>
-        {message.snippet || accountLabel ? (
+        {message.snippet ? (
           <span className="truncate text-muted-foreground text-xs">
-            {accountLabel ? (
-              <span className="text-muted-foreground/80">
-                {accountLabel}
-                {message.snippet ? " · " : ""}
-              </span>
-            ) : null}
             {message.snippet}
           </span>
         ) : null}

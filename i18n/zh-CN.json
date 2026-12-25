@@ -2970,8 +2970,10 @@
       "more": "更多",
       "backToBoard": "返回看板",
       "home": "首页",
-      "inbox": "收件箱",
+      "quickNotes": "随手记",
       "mail": "邮件",
+      "mailExpand": "展开邮箱列表",
+      "mailCollapse": "收起邮箱列表",
       "invitePeople": "邀请成员",
       "myTasks": "我的任务"
     },
@@ -3033,7 +3035,7 @@
         "views": "视图",
         "tasks": "任务",
         "list": "看板和列表",
-        "inbox": "收件箱",
+        "inbox": "通知",
         "filters": "筛选",
         "editor": "编辑器"
       },
@@ -3049,7 +3051,7 @@
         "dismissToasts": "关闭所有通知",
         "toggleSidebar": "切换侧边栏",
         "goToHome": "前往首页",
-        "goToInbox": "前往收件箱",
+        "goToInbox": "前往通知",
         "goToMyTasks": "前往我的任务",
         "goToProjects": "前往项目",
         "goToSettings": "前往设置",
@@ -3200,7 +3202,7 @@
       }
     },
     "inbox": {
-      "back": "收件箱",
+      "back": "通知",
       "earlier": "更早",
       "emptyFilter": "这里什么都没有",
       "filters": {
@@ -3210,7 +3212,7 @@
         "unread": "未读"
       },
       "openTask": "打开任务",
-      "pageTitle": "收件箱",
+      "pageTitle": "通知",
       "recentActivity": "最近动态",
       "selectPrompt": "选择一条通知查看内容",
       "taskUnavailable": "该任务已不存在。",
@@ -3218,8 +3220,14 @@
       "unread": "未读",
       "loadError": "通知加载失败。",
       "taskLoadError": "该任务加载失败。",
-      "actionError": "无法更新收件箱，请重试。",
+      "actionError": "无法更新通知，请重试。",
       "readCleared": "已删除已读通知"
+    },
+    "bell": {
+      "label": "通知",
+      "labelUnread_other": "通知，{{count}} 条未读",
+      "title": "通知",
+      "viewAll": "查看全部"
     }
   },
   "activity": {
@@ -5334,13 +5342,12 @@
   "mail": {
     "page": {
       "title": "邮件",
+      "accountTitle": "邮件 · {{label}}",
       "syncNow": "立即同步",
       "syncing": "正在同步…",
       "lastSynced": "{{time}}同步",
       "neverSynced": "尚未同步",
-      "syncProblem": "部分账户同步失败",
-      "allAccounts": "全部账户",
-      "filterAccount": "按账户筛选",
+      "syncFailed": "上次同步失败",
       "unreadOnly": "仅看未读",
       "searchLabel": "搜索邮件",
       "searchPlaceholder": "搜索主题、发件人或摘要",
@@ -5426,6 +5433,10 @@
       "resume": "恢复同步",
       "delete": "删除",
       "syncNow": "立即同步",
+      "moveUp": "上移",
+      "moveDown": "下移",
+      "dragAria": "拖动调整“{{label}}”的顺序",
+      "toastReorderFailed": "账户顺序保存失败",
       "deleteTitle": "删除“{{label}}”？",
       "deleteDescription": "将删除此账户以及 WK 中保存的该账户全部邮件，服务器上的邮件不受影响。",
       "deleting": "正在删除…",
@@ -5517,7 +5528,6 @@
     "trash": {
       "empty": "清空回收站",
       "emptying": "正在清空…",
-      "emptyAllTitle": "清空所有账户的回收站？",
       "emptyAccountTitle": "清空“{{label}}”的回收站？",
       "emptyDescription": "WK 回收站中显示的邮件将从邮件服务器上永久删除，无法恢复。",
       "emptied_other": "已彻底删除 {{count}} 封邮件",
@@ -5540,6 +5550,70 @@
       "remove": "移除",
       "removeTrustedSender": "不再信任 {{address}}",
       "senderTrusted": "以后将始终显示来自 {{address}} 的图片"
+    }
+  },
+  "quickNotes": {
+    "title": "随手记",
+    "capture": {
+      "label": "新随手记",
+      "placeholder": "随手记下点什么…",
+      "hint": "Enter 保存 · Shift+Enter 换行 · Esc 清空"
+    },
+    "tabs": {
+      "label": "显示",
+      "open": "待办",
+      "done": "已完成"
+    },
+    "empty": {
+      "open": "还没有随手记",
+      "openHint": "在上方输入内容，按 Enter 保存。",
+      "done": "没有已完成的随手记"
+    },
+    "item": {
+      "complete": "完成",
+      "restore": "恢复",
+      "edit": "编辑",
+      "editLabel": "编辑随手记",
+      "save": "保存",
+      "convert": "转为任务",
+      "delete": "删除",
+      "fromMail": "来自邮件",
+      "convertedTask": "已转为任务"
+    },
+    "clearDone": {
+      "button": "清空已完成",
+      "title": "清空已完成的随手记？",
+      "description": "所有已完成的随手记将被永久删除，未完成的不受影响。",
+      "confirm": "清空"
+    },
+    "loadMore": "加载更多",
+    "loadError": "随手记加载失败。",
+    "convert": {
+      "title": "转为任务",
+      "project": "项目",
+      "projectPlaceholder": "选择项目",
+      "noProjects": "这个工作区还没有项目。",
+      "taskTitle": "标题",
+      "description": "描述",
+      "submit": "创建任务",
+      "pending": "正在创建…",
+      "mailFrom": "发件人：{{from}}",
+      "mailSubject": "主题：{{subject}}"
+    },
+    "fromMail": {
+      "action": "转为随手记",
+      "content": "邮件：{{subject}}\n发件人：{{from}}"
+    },
+    "toast": {
+      "saveFailed": "随手记保存失败。",
+      "updateFailed": "随手记更新失败。",
+      "deleteFailed": "随手记删除失败。",
+      "clearFailed": "无法清空已完成的随手记。",
+      "convertFailed": "任务创建失败。",
+      "converted": "已创建任务",
+      "openTask": "打开任务",
+      "savedFromMail": "已保存到随手记",
+      "openQuickNotes": "打开随手记"
     }
   }
 }

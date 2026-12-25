@@ -589,6 +589,20 @@
       "when": 1798165282451,
       "tag": "0083_mail_folders",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798169304471,
+      "tag": "0084_mail_account_sort_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1798177599107,
+      "tag": "0085_quick_notes",
+      "breakpoints": true
     }
   ]
 }

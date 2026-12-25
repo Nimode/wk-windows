@@ -2970,8 +2970,10 @@
 			"more": "More",
 			"backToBoard": "Back to board",
 			"home": "Home",
-			"inbox": "Inbox",
+			"quickNotes": "Quick notes",
 			"mail": "Mail",
+			"mailExpand": "Show mailboxes",
+			"mailCollapse": "Hide mailboxes",
 			"myTasks": "My tasks",
 			"invitePeople": "Invite people"
 		},
@@ -3033,7 +3035,7 @@
 				"views": "Views",
 				"tasks": "Tasks",
 				"list": "Board and list",
-				"inbox": "Inbox",
+				"inbox": "Notifications",
 				"filters": "Filters",
 				"editor": "Editor"
 			},
@@ -3049,7 +3051,7 @@
 				"dismissToasts": "Dismiss all toasts",
 				"toggleSidebar": "Toggle sidebar",
 				"goToHome": "Go to home",
-				"goToInbox": "Go to inbox",
+				"goToInbox": "Go to notifications",
 				"goToMyTasks": "Go to my tasks",
 				"goToProjects": "Go to projects",
 				"goToSettings": "Go to settings",
@@ -3200,7 +3202,7 @@
 			}
 		},
 		"inbox": {
-			"pageTitle": "Inbox",
+			"pageTitle": "Notifications",
 			"unread": "Unread",
 			"today": "Today",
 			"earlier": "Earlier",
@@ -3213,13 +3215,20 @@
 			"emptyFilter": "Nothing here",
 			"loadError": "Notifications couldn't be loaded.",
 			"selectPrompt": "Select a notification to read it",
-			"back": "Inbox",
+			"back": "Notifications",
 			"openTask": "Open task",
 			"recentActivity": "Recent activity",
 			"taskUnavailable": "This task is no longer available.",
 			"taskLoadError": "This task couldn’t be loaded.",
-			"actionError": "Couldn't update your inbox. Try again.",
+			"actionError": "Couldn't update your notifications. Try again.",
 			"readCleared": "Deleted read notifications"
+		},
+		"bell": {
+			"label": "Notifications",
+			"labelUnread_one": "Notifications, {{count}} unread",
+			"labelUnread_other": "Notifications, {{count}} unread",
+			"title": "Notifications",
+			"viewAll": "View all"
 		}
 	},
 	"activity": {
@@ -5334,13 +5343,12 @@
 	"mail": {
 		"page": {
 			"title": "Mail",
+			"accountTitle": "Mail · {{label}}",
 			"syncNow": "Sync now",
 			"syncing": "Syncing…",
 			"lastSynced": "Synced {{time}}",
 			"neverSynced": "Not synced yet",
-			"syncProblem": "Some accounts could not sync",
-			"allAccounts": "All accounts",
-			"filterAccount": "Filter by account",
+			"syncFailed": "Last sync failed",
 			"unreadOnly": "Unread only",
 			"searchLabel": "Search mail",
 			"searchPlaceholder": "Search subject, sender or preview",
@@ -5426,6 +5434,10 @@
 			"resume": "Resume sync",
 			"delete": "Delete",
 			"syncNow": "Sync now",
+			"moveUp": "Move up",
+			"moveDown": "Move down",
+			"dragAria": "Reorder {{label}}",
+			"toastReorderFailed": "The account order could not be saved",
 			"deleteTitle": "Delete {{label}}?",
 			"deleteDescription": "WK removes this account and all of its mail stored in WK. Mail on the server is not affected.",
 			"deleting": "Deleting…",
@@ -5526,7 +5538,6 @@
 		"trash": {
 			"empty": "Empty trash",
 			"emptying": "Emptying…",
-			"emptyAllTitle": "Empty the trash of every account?",
 			"emptyAccountTitle": "Empty the trash of “{{label}}”?",
 			"emptyDescription": "Every message WK shows in the trash is deleted from the mail server for good. This can't be undone.",
 			"emptied_one": "Deleted {{count}} message forever",
@@ -5551,6 +5562,70 @@
 			"remove": "Remove",
 			"removeTrustedSender": "Stop trusting {{address}}",
 			"senderTrusted": "Images from {{address}} will always be shown"
+		}
+	},
+	"quickNotes": {
+		"title": "Quick notes",
+		"capture": {
+			"label": "New quick note",
+			"placeholder": "Jot something down…",
+			"hint": "Enter saves · Shift+Enter adds a line · Esc clears"
+		},
+		"tabs": {
+			"label": "Show notes",
+			"open": "To do",
+			"done": "Done"
+		},
+		"empty": {
+			"open": "Nothing jotted down yet",
+			"openHint": "Type above and press Enter to save a note.",
+			"done": "No completed notes"
+		},
+		"item": {
+			"complete": "Mark as done",
+			"restore": "Restore",
+			"edit": "Edit",
+			"editLabel": "Edit note",
+			"save": "Save",
+			"convert": "Convert to task",
+			"delete": "Delete",
+			"fromMail": "From mail",
+			"convertedTask": "Converted to task"
+		},
+		"clearDone": {
+			"button": "Clear done",
+			"title": "Clear completed notes?",
+			"description": "Every completed note is deleted for good. Open notes stay.",
+			"confirm": "Clear"
+		},
+		"loadMore": "Load more",
+		"loadError": "Couldn't load your notes.",
+		"convert": {
+			"title": "Convert to task",
+			"project": "Project",
+			"projectPlaceholder": "Choose a project",
+			"noProjects": "This workspace has no projects yet.",
+			"taskTitle": "Title",
+			"description": "Description",
+			"submit": "Create task",
+			"pending": "Creating…",
+			"mailFrom": "From: {{from}}",
+			"mailSubject": "Subject: {{subject}}"
+		},
+		"fromMail": {
+			"action": "Save as quick note",
+			"content": "Mail: {{subject}}\nFrom: {{from}}"
+		},
+		"toast": {
+			"saveFailed": "Couldn't save the note.",
+			"updateFailed": "Couldn't update the note.",
+			"deleteFailed": "Couldn't delete the note.",
+			"clearFailed": "Couldn't clear completed notes.",
+			"convertFailed": "Couldn't create the task.",
+			"converted": "Task created",
+			"openTask": "Open task",
+			"savedFromMail": "Saved to quick notes",
+			"openQuickNotes": "Open quick notes"
 		}
 	}
 }

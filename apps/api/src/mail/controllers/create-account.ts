@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import type { z } from "../../openapi";
 import db from "../../database";
 import { mailAccountTable } from "../../database/schema";
@@ -29,6 +30,8 @@ export async function createMailAccount(
       ),
       enabled: body.enabled,
       syncIntervalMinutes: body.syncIntervalMinutes,
+      // New accounts go last in the user's order.
+      sortOrder: sql`(SELECT COALESCE(MAX(${mailAccountTable.sortOrder}) + 1, 0) FROM ${mailAccountTable} WHERE ${mailAccountTable.userId} = ${userId})`,
     })
     .returning();
 

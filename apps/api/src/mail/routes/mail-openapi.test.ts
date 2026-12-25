@@ -21,6 +21,8 @@ describe("mail OpenAPI registration", () => {
 
     expect(operations).toEqual(
       expect.arrayContaining([
+        "GET /accounts listMailAccounts",
+        "POST /accounts/reorder reorderMailAccounts",
         "GET /messages listMailMessages",
         "GET /messages/counts getMailViewCounts",
         "POST /messages/actions applyMailMessageAction",

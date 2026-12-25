@@ -8,6 +8,7 @@ import { requireUserSession } from "../../utils/require-user-session";
 import { createMailAccount } from "../controllers/create-account";
 import { deleteMailAccount } from "../controllers/delete-account";
 import { listMailAccounts } from "../controllers/list-accounts";
+import { reorderMailAccounts } from "../controllers/reorder-accounts";
 import { syncMailNow } from "../controllers/sync-now";
 import { testMailConnection } from "../controllers/test-connection";
 import { updateMailAccount } from "../controllers/update-account";
@@ -21,6 +22,7 @@ import {
 import {
   createMailAccountBody,
   mailAccountParam,
+  reorderMailAccountsBody,
   syncMailBody,
   testMailConnectionBody,
   updateMailAccountBody,
@@ -39,7 +41,7 @@ const listAccountsRoute = createRoute({
   tags,
   summary: "List mail accounts",
   description:
-    "List the current user's IMAP mail accounts with their last sync status. Passwords are never returned. API keys are rejected.",
+    "List the current user's IMAP mail accounts in their chosen order, with their last sync status and unread INBOX count. Passwords are never returned. API keys are rejected.",
   middleware: [requireUserSession] as const,
   responses: {
     200: jsonResponse("The user's mail accounts", mailAccountListSchema),
@@ -65,6 +67,30 @@ const createAccountRoute = createRoute({
   responses: {
     200: jsonResponse("The created account", mailAccountSchema),
     400: errorResponse("Invalid request"),
+    403: sessionRequired,
+  },
+});
+
+const reorderAccountsRoute = createRoute({
+  method: "post",
+  operationId: "reorderMailAccounts",
+  path: "/accounts/reorder",
+  tags,
+  summary: "Reorder mail accounts",
+  description:
+    "Set the order the current user's mail accounts are listed in. `ids` must name every one of the user's accounts exactly once; otherwise nothing changes and 400 is returned.",
+  middleware: [requireUserSession] as const,
+  request: {
+    body: {
+      required: true,
+      content: { "application/json": { schema: reorderMailAccountsBody } },
+    },
+  },
+  responses: {
+    200: jsonResponse("The accounts in their new order", mailAccountListSchema),
+    400: errorResponse(
+      "The ids are not exactly the current user's mail accounts",
+    ),
     403: sessionRequired,
   },
 });
@@ -161,6 +187,12 @@ export const mailAccountRoutes = apiRouter()
   )
   .openapi(createAccountRoute, async (c) =>
     c.json(await createMailAccount(c.get("userId"), c.req.valid("json")), 200),
+  )
+  .openapi(reorderAccountsRoute, async (c) =>
+    c.json(
+      await reorderMailAccounts(c.get("userId"), c.req.valid("json").ids),
+      200,
+    ),
   )
   .openapi(testConnectionRoute, async (c) =>
     c.json(await testMailConnection(c.get("userId"), c.req.valid("json")), 200),

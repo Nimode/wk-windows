@@ -13,6 +13,8 @@ export const MAIL_SYNC_CONCURRENCY = 3;
 export const MAIL_RECONCILE_MAX_UIDS = 1000;
 /** Messages one batch action may name. */
 export const MAIL_ACTION_MAX_IDS = 500;
+/** Account ids one reorder may name; far above any real number of mailboxes. */
+export const MAIL_REORDER_MAX_IDS = 200;
 
 export const MAIL_IMAP_TIMEOUTS = {
   connectionTimeout: 15_000,

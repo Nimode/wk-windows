@@ -1,4 +1,4 @@
-import { Inbox, LayoutPanelLeft, CircleCheck, Users } from "lucide-react";
+import { LayoutPanelLeft, CircleCheck, NotebookPen, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 type PreviewSidebarProps = {
@@ -28,8 +28,8 @@ export function PreviewSidebar({
       </div>
       <div className="flex flex-col gap-0.5">
         <div className={rowClassName}>
-          <Inbox className="size-3.5" />
-          {t("navigation:sidebar.inbox")}
+          <NotebookPen className="size-3.5" />
+          {t("navigation:sidebar.quickNotes")}
         </div>
         <div className={rowClassName}>
           <CircleCheck className="size-3.5" />

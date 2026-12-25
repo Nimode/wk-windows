@@ -12173,10 +12173,16 @@
 						"home": {
 							"type": "string"
 						},
-						"inbox": {
+						"quickNotes": {
 							"type": "string"
 						},
 						"mail": {
+							"type": "string"
+						},
+						"mailExpand": {
+							"type": "string"
+						},
+						"mailCollapse": {
 							"type": "string"
 						},
 						"myTasks": {
@@ -12193,8 +12199,10 @@
 						"more",
 						"backToBoard",
 						"home",
-						"inbox",
+						"quickNotes",
 						"mail",
+						"mailExpand",
+						"mailCollapse",
 						"myTasks",
 						"invitePeople"
 					]
@@ -13206,6 +13214,40 @@
 						"actionError",
 						"readCleared"
 					]
+				},
+				"bell": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"label": {
+							"type": "string"
+						},
+						"labelUnread_one": {
+							"type": "string"
+						},
+						"labelUnread_zero": {
+							"type": "string"
+						},
+						"labelUnread_two": {
+							"type": "string"
+						},
+						"labelUnread_few": {
+							"type": "string"
+						},
+						"labelUnread_many": {
+							"type": "string"
+						},
+						"labelUnread_other": {
+							"type": "string"
+						},
+						"title": {
+							"type": "string"
+						},
+						"viewAll": {
+							"type": "string"
+						}
+					},
+					"required": ["label", "title", "viewAll"]
 				}
 			},
 			"required": [
@@ -13216,7 +13258,8 @@
 				"clearDialogDescription",
 				"reminderLeadTime",
 				"events",
-				"inbox"
+				"inbox",
+				"bell"
 			]
 		},
 		"activity": {
@@ -22138,6 +22181,9 @@
 						"title": {
 							"type": "string"
 						},
+						"accountTitle": {
+							"type": "string"
+						},
 						"syncNow": {
 							"type": "string"
 						},
@@ -22150,13 +22196,7 @@
 						"neverSynced": {
 							"type": "string"
 						},
-						"syncProblem": {
-							"type": "string"
-						},
-						"allAccounts": {
-							"type": "string"
-						},
-						"filterAccount": {
+						"syncFailed": {
 							"type": "string"
 						},
 						"unreadOnly": {
@@ -22213,13 +22253,12 @@
 					},
 					"required": [
 						"title",
+						"accountTitle",
 						"syncNow",
 						"syncing",
 						"lastSynced",
 						"neverSynced",
-						"syncProblem",
-						"allAccounts",
-						"filterAccount",
+						"syncFailed",
 						"unreadOnly",
 						"searchLabel",
 						"searchPlaceholder",
@@ -22487,6 +22526,18 @@
 						"syncNow": {
 							"type": "string"
 						},
+						"moveUp": {
+							"type": "string"
+						},
+						"moveDown": {
+							"type": "string"
+						},
+						"dragAria": {
+							"type": "string"
+						},
+						"toastReorderFailed": {
+							"type": "string"
+						},
 						"deleteTitle": {
 							"type": "string"
 						},
@@ -22676,6 +22727,10 @@
 						"resume",
 						"delete",
 						"syncNow",
+						"moveUp",
+						"moveDown",
+						"dragAria",
+						"toastReorderFailed",
 						"deleteTitle",
 						"deleteDescription",
 						"deleting",
@@ -22977,9 +23032,6 @@
 						"emptying": {
 							"type": "string"
 						},
-						"emptyAllTitle": {
-							"type": "string"
-						},
 						"emptyAccountTitle": {
 							"type": "string"
 						},
@@ -23032,7 +23084,6 @@
 					"required": [
 						"empty",
 						"emptying",
-						"emptyAllTitle",
 						"emptyAccountTitle",
 						"emptyDescription",
 						"deleteForeverDescription",
@@ -23116,6 +23167,250 @@
 				"trash",
 				"preferences"
 			]
+		},
+		"quickNotes": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"title": {
+					"type": "string"
+				},
+				"capture": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"label": {
+							"type": "string"
+						},
+						"placeholder": {
+							"type": "string"
+						},
+						"hint": {
+							"type": "string"
+						}
+					},
+					"required": ["label", "placeholder", "hint"]
+				},
+				"tabs": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"label": {
+							"type": "string"
+						},
+						"open": {
+							"type": "string"
+						},
+						"done": {
+							"type": "string"
+						}
+					},
+					"required": ["label", "open", "done"]
+				},
+				"empty": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"open": {
+							"type": "string"
+						},
+						"openHint": {
+							"type": "string"
+						},
+						"done": {
+							"type": "string"
+						}
+					},
+					"required": ["open", "openHint", "done"]
+				},
+				"item": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"complete": {
+							"type": "string"
+						},
+						"restore": {
+							"type": "string"
+						},
+						"edit": {
+							"type": "string"
+						},
+						"editLabel": {
+							"type": "string"
+						},
+						"save": {
+							"type": "string"
+						},
+						"convert": {
+							"type": "string"
+						},
+						"delete": {
+							"type": "string"
+						},
+						"fromMail": {
+							"type": "string"
+						},
+						"convertedTask": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"complete",
+						"restore",
+						"edit",
+						"editLabel",
+						"save",
+						"convert",
+						"delete",
+						"fromMail",
+						"convertedTask"
+					]
+				},
+				"clearDone": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"button": {
+							"type": "string"
+						},
+						"title": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"confirm": {
+							"type": "string"
+						}
+					},
+					"required": ["button", "title", "description", "confirm"]
+				},
+				"loadMore": {
+					"type": "string"
+				},
+				"loadError": {
+					"type": "string"
+				},
+				"convert": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"project": {
+							"type": "string"
+						},
+						"projectPlaceholder": {
+							"type": "string"
+						},
+						"noProjects": {
+							"type": "string"
+						},
+						"taskTitle": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"submit": {
+							"type": "string"
+						},
+						"pending": {
+							"type": "string"
+						},
+						"mailFrom": {
+							"type": "string"
+						},
+						"mailSubject": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"title",
+						"project",
+						"projectPlaceholder",
+						"noProjects",
+						"taskTitle",
+						"description",
+						"submit",
+						"pending",
+						"mailFrom",
+						"mailSubject"
+					]
+				},
+				"fromMail": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"action": {
+							"type": "string"
+						},
+						"content": {
+							"type": "string"
+						}
+					},
+					"required": ["action", "content"]
+				},
+				"toast": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"saveFailed": {
+							"type": "string"
+						},
+						"updateFailed": {
+							"type": "string"
+						},
+						"deleteFailed": {
+							"type": "string"
+						},
+						"clearFailed": {
+							"type": "string"
+						},
+						"convertFailed": {
+							"type": "string"
+						},
+						"converted": {
+							"type": "string"
+						},
+						"openTask": {
+							"type": "string"
+						},
+						"savedFromMail": {
+							"type": "string"
+						},
+						"openQuickNotes": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"saveFailed",
+						"updateFailed",
+						"deleteFailed",
+						"clearFailed",
+						"convertFailed",
+						"converted",
+						"openTask",
+						"savedFromMail",
+						"openQuickNotes"
+					]
+				}
+			},
+			"required": [
+				"title",
+				"capture",
+				"tabs",
+				"empty",
+				"item",
+				"clearDone",
+				"loadMore",
+				"loadError",
+				"convert",
+				"fromMail",
+				"toast"
+			]
 		}
 	},
 	"required": [
@@ -23133,6 +23428,7 @@
 		"press",
 		"landing",
 		"mobile",
-		"mail"
+		"mail",
+		"quickNotes"
 	]
 }

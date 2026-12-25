@@ -45,7 +45,20 @@ export const mailAccountSchema = z
   })
   .openapi("MailAccount");
 
-export const mailAccountListSchema = z.array(mailAccountSchema);
+export const mailAccountListItemSchema = mailAccountSchema
+  .extend({
+    inboxUnread: z.number().int().openapi({
+      description:
+        "Unread INBOX messages of this account; trash is not counted.",
+    }),
+  })
+  .openapi("MailAccountListItem");
+
+export const mailAccountListSchema = z
+  .array(mailAccountListItemSchema)
+  .openapi({
+    description: "The user's accounts in their chosen order.",
+  });
 
 export const mailConnectionTestSchema = z
   .object({

@@ -12,9 +12,19 @@ import { Button } from "@/components/ui/button";
 import useApplyMailAction from "@/hooks/mutations/mail/use-apply-mail-action";
 import type { MailMessage, MailMessageAction } from "@/types/mail";
 import { MailDeleteForeverDialog } from "./mail-delete-forever-dialog";
+import { MailSaveToQuickNoteButton } from "./mail-save-to-quick-note-button";
 
 type MailMessageActionsProps = {
-  message: Pick<MailMessage, "id" | "folder" | "isRead" | "isFlagged">;
+  message: Pick<
+    MailMessage,
+    | "id"
+    | "folder"
+    | "isRead"
+    | "isFlagged"
+    | "subject"
+    | "fromName"
+    | "fromAddress"
+  >;
   /** Called once the message left the open view (moved or deleted). */
   onRemoved: () => void;
 };
@@ -81,6 +91,7 @@ export function MailMessageActions({
 
   return (
     <div className="flex items-center gap-1">
+      <MailSaveToQuickNoteButton message={message} />
       <Button
         variant="ghost"
         size="xs"
