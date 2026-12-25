@@ -1,5 +1,4 @@
 import db from "../../database";
-import type { ProjectTemplateType } from "../schema";
 import { insertProject } from "./insert-project";
 
 async function createProject(
@@ -8,10 +7,9 @@ async function createProject(
   icon: string,
   slug: string,
   userId: string,
-  template: ProjectTemplateType = "blank",
 ) {
   return db.transaction((tx) =>
-    insertProject(tx, { workspaceId, name, icon, slug, userId, template }),
+    insertProject(tx, { workspaceId, name, icon, slug, userId }),
   );
 }
 

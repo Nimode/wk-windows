@@ -11,15 +11,11 @@ export const listProjectsQuery = z.object({
   }),
 });
 
-export const projectTemplateEnum = z.enum(["blank", "bidding", "rnd"]);
-export type ProjectTemplateType = z.infer<typeof projectTemplateEnum>;
-
 export const createProjectBody = z.object({
   name: z.string(),
   workspaceId: z.string(),
   icon: z.string(),
   slug: z.string(),
-  template: projectTemplateEnum.optional().default("blank"),
 });
 
 export const updateProjectBody = z.object({

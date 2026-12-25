@@ -2,7 +2,6 @@ import { DEFAULT_ROLE_NAMES, defaultRolePayloads } from "@kaneo/permissions";
 import { createId } from "@paralleldrive/cuid2";
 import bcrypt from "bcryptjs";
 import db, { schema } from "../database";
-import { insertProject } from "../project/controllers/insert-project";
 import { hasRegisteredUsers } from "../utils/instance-bootstrap";
 import { isStandaloneDesktopMode } from "./paths";
 
@@ -111,15 +110,6 @@ export async function bootstrapStandaloneInstance(): Promise<void> {
         .values(roleRows)
         .onConflictDoNothing();
     }
-
-    await insertProject(tx, {
-      workspaceId,
-      name: "示例：智慧园区建设投标项目",
-      icon: "FileText",
-      slug: "BID",
-      userId,
-      template: "bidding",
-    });
   });
 
   console.log("✅ WK standalone local instance initialized.");

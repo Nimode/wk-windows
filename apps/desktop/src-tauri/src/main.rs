@@ -272,6 +272,8 @@ fn spawn_sidecar(
         .env("PORT", port.to_string())
         .env("KANEO_API_URL", &origin)
         .env("KANEO_CLIENT_URL", &origin)
+        // MCP tools call the API over HTTP; its default is port 1337.
+        .env("KANEO_INTERNAL_API_URL", &origin)
         .env("CORS_ORIGINS", &origin)
         .env("WK_DATA_DIR", clean_windows_path(data_dir))
         .env("WK_DESKTOP_TOKEN", desktop_token)
@@ -307,6 +309,12 @@ fn spawn_sidecar(
         .env(
             "WK_PGLITE_ASSETS_DIR",
             clean_windows_path(&res_root.join("pglite")),
+        )
+        // Built-in plugins (Gantt) shipped as files: the compiled sidecar
+        // has no node_modules to find them in.
+        .env(
+            "WK_PLUGINS_DIR",
+            clean_windows_path(&res_root.join("plugins")),
         );
     }
 

@@ -2,16 +2,15 @@ import { eq } from "drizzle-orm";
 import type db from "../../database";
 import { projectTable } from "../../database/schema";
 import { grantProjectToRestrictedMember } from "../../project-access/grant-project-to-restricted-member";
-import type { ProjectTemplateType } from "../schema";
 import {
   assertProjectKeyAvailable,
   lockProjectOrdering,
   nextProjectPosition,
 } from "./project-placement";
 import {
-  BLANK_PROJECT_COLUMNS,
-  seedProjectTemplate,
-} from "./seed-project-template";
+  DEFAULT_PROJECT_COLUMNS,
+  seedDefaultColumns,
+} from "./seed-default-columns";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -21,7 +20,6 @@ export type NewProject = {
   icon: string;
   slug: string;
   userId: string;
-  template?: ProjectTemplateType;
 };
 
 export type ProjectPlacement = {
@@ -30,11 +28,11 @@ export type ProjectPlacement = {
   slug: string;
 };
 
-export const DEFAULT_PROJECT_COLUMNS = BLANK_PROJECT_COLUMNS;
+export { DEFAULT_PROJECT_COLUMNS };
 
 export async function insertProject(
   tx: Transaction,
-  { workspaceId, name, icon, slug, userId, template = "blank" }: NewProject,
+  { workspaceId, name, icon, slug, userId }: NewProject,
 ) {
   await lockProjectOrdering(tx, workspaceId);
   await assertProjectKeyAvailable(tx, workspaceId, slug);
@@ -47,11 +45,7 @@ export async function insertProject(
     .returning();
 
   if (createdProject) {
-    await seedProjectTemplate(tx, {
-      projectId: createdProject.id,
-      userId,
-      template,
-    });
+    await seedDefaultColumns(tx, createdProject.id);
     await grantProjectToRestrictedMember(tx, {
       workspaceId,
       userId,
@@ -64,7 +58,7 @@ export async function insertProject(
 
 export async function insertUnplacedProject(
   tx: Transaction,
-  { workspaceId, name, icon, slug, userId, template = "blank" }: NewProject,
+  { workspaceId, name, icon, slug, userId }: NewProject,
 ) {
   const [createdProject] = await tx
     .insert(projectTable)
@@ -72,11 +66,7 @@ export async function insertUnplacedProject(
     .returning();
 
   if (createdProject) {
-    await seedProjectTemplate(tx, {
-      projectId: createdProject.id,
-      userId,
-      template,
-    });
+    await seedDefaultColumns(tx, createdProject.id);
     await grantProjectToRestrictedMember(tx, {
       workspaceId,
       userId,

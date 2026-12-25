@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Check, Code, FileText, Layout, SquarePlusIcon } from "lucide-react";
+import { SquarePlusIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -25,7 +25,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import icons from "@/constants/project-icons";
-import type { ProjectTemplateOption } from "@/fetchers/project/create-project";
 import useCreateProject from "@/hooks/mutations/project/use-create-project";
 import { prefetchBoard } from "@/hooks/queries/task/prefetch-board";
 import useActiveWorkspace from "@/hooks/queries/workspace/use-active-workspace";
@@ -38,55 +37,12 @@ type CreateProjectModalProps = {
   onClose: () => void;
 };
 
-type TemplateCardItem = {
-  id: ProjectTemplateOption;
-  title: string;
-  summary: string;
-  defaultIcon: string;
-  defaultSlug: string;
-  stages: string[];
-  badge?: string;
-  CardIcon: typeof FileText;
-};
-
-const PROJECT_TEMPLATES: TemplateCardItem[] = [
-  {
-    id: "bidding",
-    title: "投标项目标准模板",
-    summary: "内置分册归属、废标红线核查字段及 6 项标准审校清单",
-    defaultIcon: "FileText",
-    defaultSlug: "BID",
-    stages: ["待拆解", "编写与备料", "交叉核对", "定稿待投递", "已开标归档"],
-    badge: "推荐",
-    CardIcon: FileText,
-  },
-  {
-    id: "rnd",
-    title: "研发推进模板",
-    summary: "内置模块分类、目标版本字段与研发验收标准流程",
-    defaultIcon: "Code",
-    defaultSlug: "RND",
-    stages: ["需求待办", "研发实现", "联调验收", "已发布"],
-    CardIcon: Code,
-  },
-  {
-    id: "blank",
-    title: "通用空白项目",
-    summary: "简洁四阶段看板，按需自由添加字段与任务",
-    defaultIcon: "Layout",
-    defaultSlug: "PRO",
-    stages: ["待处理", "进行中", "待复核", "已完成"],
-    CardIcon: Layout,
-  },
-];
-
 function CreateProjectModal({ open, onClose }: CreateProjectModalProps) {
   const { t } = useTranslation();
-  const [template, setTemplate] = useState<ProjectTemplateOption>("bidding");
   const [name, setName] = useState("");
-  const [slug, setSlug] = useState("BID");
+  const [slug, setSlug] = useState("");
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-  const [selectedIcon, setSelectedIcon] = useState("FileText");
+  const [selectedIcon, setSelectedIcon] = useState("Layout");
   const [iconPopoverOpen, setIconPopoverOpen] = useState(false);
   const [iconSearch, setIconSearch] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -98,7 +54,6 @@ function CreateProjectModal({ open, onClose }: CreateProjectModalProps) {
     slug,
     workspaceId: workspace?.id ?? "",
     icon: selectedIcon,
-    template,
   });
 
   const SelectedIcon =
@@ -109,34 +64,21 @@ function CreateProjectModal({ open, onClose }: CreateProjectModalProps) {
   const navigate = useNavigate();
 
   const handleClose = () => {
-    setTemplate("bidding");
     setName("");
-    setSlug("BID");
+    setSlug("");
     setSlugManuallyEdited(false);
-    setSelectedIcon("FileText");
+    setSelectedIcon("Layout");
     setIconPopoverOpen(false);
     setIconSearch("");
     onClose();
-  };
-
-  const handleSelectTemplate = (nextTemplate: TemplateCardItem) => {
-    setTemplate(nextTemplate.id);
-    setSelectedIcon(nextTemplate.defaultIcon);
-    if (!slugManuallyEdited) {
-      const asciiSlug = generateProjectSlug(name);
-      setSlug(asciiSlug || nextTemplate.defaultSlug);
-    }
   };
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newName = e.target.value;
     setName(newName);
     if (!slugManuallyEdited) {
-      const generated = generateProjectSlug(newName);
-      const currentTpl =
-        PROJECT_TEMPLATES.find((item) => item.id === template) ??
-        PROJECT_TEMPLATES[0];
-      setSlug(generated || currentTpl.defaultSlug);
+      // Names without Latin letters (e.g. Chinese) give no key; use a default.
+      setSlug(generateProjectSlug(newName) || (newName.trim() ? "PRO" : ""));
     }
   };
 
@@ -160,7 +102,9 @@ function CreateProjectModal({ open, onClose }: CreateProjectModalProps) {
         },
       });
 
-      toast.success("项目创建成功", { icon: SquarePlusIcon });
+      toast.success(t("common:modals.createProject.successToast"), {
+        icon: SquarePlusIcon,
+      });
       handleClose();
     } catch (error) {
       toast.error(
@@ -172,10 +116,6 @@ function CreateProjectModal({ open, onClose }: CreateProjectModalProps) {
       setIsSubmitting(false);
     }
   };
-
-  const activeTemplate =
-    PROJECT_TEMPLATES.find((item) => item.id === template) ??
-    PROJECT_TEMPLATES[0];
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -192,7 +132,7 @@ function CreateProjectModal({ open, onClose }: CreateProjectModalProps) {
               </BreadcrumbItem>
               <BreadcrumbSeparator className="[&>svg]:size-3.5" />
               <BreadcrumbItem className="text-foreground font-medium">
-                新建项目
+                {t("common:modals.createProject.breadcrumbNew")}
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
@@ -268,85 +208,10 @@ function CreateProjectModal({ open, onClose }: CreateProjectModalProps) {
                 value={name}
                 onChange={handleNameChange}
                 autoFocus
-                placeholder="输入项目名称（例如：XX政务云平台投标项目）"
+                placeholder={t("common:modals.createProject.projectName")}
                 className="w-full [&_[data-slot=input]]:h-auto [&_[data-slot=input]]:px-0 [&_[data-slot=input]]:py-1.5 [&_[data-slot=input]]:text-xl [&_[data-slot=input]]:leading-tight [&_[data-slot=input]]:font-semibold [&_[data-slot=input]]:tracking-tight [&_[data-slot=input]]:text-foreground [&_[data-slot=input]]:placeholder:text-muted-foreground/70 [&_[data-slot=input]]:outline-none"
                 required
               />
-            </div>
-
-            <div className="space-y-2 pt-1">
-              <div className="text-xs font-medium text-muted-foreground">
-                选择项目模板
-              </div>
-              <div className="grid grid-cols-1 gap-2">
-                {PROJECT_TEMPLATES.map((item) => {
-                  const active = template === item.id;
-                  const ItemIcon = item.CardIcon;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleSelectTemplate(item)}
-                      className={cn(
-                        "flex items-start gap-3 rounded-xl border p-3 text-left transition-colors",
-                        active
-                          ? "border-primary bg-primary/5"
-                          : "border-border bg-background hover:bg-muted/40",
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border",
-                          active
-                            ? "border-primary/30 bg-primary text-primary-foreground"
-                            : "border-border bg-muted/50 text-muted-foreground",
-                        )}
-                      >
-                        <ItemIcon className="size-4" />
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-sm text-foreground">
-                            {item.title}
-                          </span>
-                          {item.badge ? (
-                            <span className="rounded-md bg-primary/15 px-1.5 py-0.5 font-medium text-[11px] text-primary">
-                              {item.badge}
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                          {item.summary}
-                        </p>
-                      </div>
-                      <div
-                        className={cn(
-                          "mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border",
-                          active
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-muted-foreground/30",
-                        )}
-                      >
-                        {active ? <Check className="size-2.5" /> : null}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-muted-foreground">
-                <span className="font-medium">预置阶段：</span>
-                {activeTemplate.stages.map((stage, index) => (
-                  <span key={stage} className="inline-flex items-center gap-1">
-                    <span className="rounded bg-muted px-1.5 py-0.5 text-foreground/85">
-                      {stage}
-                    </span>
-                    {index < activeTemplate.stages.length - 1 ? (
-                      <span className="text-muted-foreground/60">→</span>
-                    ) : null}
-                  </span>
-                ))}
-              </div>
             </div>
           </div>
 
@@ -354,7 +219,7 @@ function CreateProjectModal({ open, onClose }: CreateProjectModalProps) {
             <div className="flex items-center gap-3 p-2.5 rounded-xl bg-muted/50 border border-border">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
-                  项目代号
+                  {t("common:modals.createProject.keyLabel")}
                 </span>
                 <Input
                   id="project-key"
@@ -368,14 +233,16 @@ function CreateProjectModal({ open, onClose }: CreateProjectModalProps) {
                         .slice(0, 8),
                     );
                   }}
-                  placeholder="BID"
+                  placeholder="PRO"
                   maxLength={8}
                   className="w-20 h-7 text-center font-semibold text-sm bg-background border-border rounded-lg"
                   required
                 />
               </div>
               <div className="flex-1 text-xs text-muted-foreground">
-                任务编号前缀示例：{slug || "BID"}-1
+                {t("common:modals.createProject.keyHint", {
+                  example: slug || "PRO",
+                })}
               </div>
             </div>
           </div>

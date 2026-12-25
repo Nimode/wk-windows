@@ -92,12 +92,31 @@ foreach ($asset in @("pglite.wasm", "pglite.data", "initdb.wasm")) {
   Write-Host "  PGlite asset: $asset ($((Get-Item $src).Length) bytes)"
 }
 
+# Built-in plugins (Gantt). The compiled sidecar loads them from
+# resources/plugins/node_modules/<package> (see WK_PLUGINS_DIR).
+$PluginsDir = Join-Path $ResDir "plugins"
+foreach ($plugin in @(@{ Name = "@kaneo/gantt"; Source = "plugins\gantt" })) {
+  $pluginSrc = Join-Path $RepoRoot $plugin.Source
+  if (-not (Test-Path (Join-Path $pluginSrc "dist\index.js"))) {
+    throw "Built-in plugin $($plugin.Name) is not built: $pluginSrc\dist (run pnpm build:dependencies)"
+  }
+  $pluginDest = Join-Path $PluginsDir ("node_modules\" + ($plugin.Name -replace '/', '\'))
+  New-Item -ItemType Directory -Force -Path $pluginDest | Out-Null
+  Copy-Item -Force (Join-Path $pluginSrc "package.json") $pluginDest
+  Copy-Item -Recurse -Force (Join-Path $pluginSrc "dist") $pluginDest
+  Write-Host "  Plugin: $($plugin.Name)"
+}
+Set-Content -Path (Join-Path $PluginsDir "package.json") -Value '{"name":"wk-plugins","private":true}' -Encoding utf8
+
 Write-Host "`n[4/5] 使用 Bun 编译本地后端单文件引擎 (wk-sidecar)..." -ForegroundColor Green
 $SidecarOut = Join-Path $BinDir "wk-sidecar-x86_64-pc-windows-msvc.exe"
 bun build (Join-Path $RepoRoot "apps\api\src\sidecar-entry.ts") `
   --compile `
   --target=bun-windows-x64 `
   --minify `
+  --windows-icon=(Join-Path $TauriDir "icons\icon.ico") `
+  --windows-title="WK 本地服务" `
+  --windows-description="WK 本地服务" `
   --outfile $SidecarOut
 
 if (-not (Test-Path $SidecarOut)) {

@@ -12,6 +12,10 @@ import type { LoadedPlugin } from "../types";
 const API_DIR = dirname(fileURLToPath(import.meta.url));
 
 function resolveDefaultOfficialBaseDir(): string | null {
+  // The WK desktop app ships built-in plugins next to the sidecar and says
+  // where; a compiled sidecar has no node_modules of its own.
+  const bundled = process.env.WK_PLUGINS_DIR?.trim();
+  if (bundled) return bundled;
   if (
     process.env.WK_RUN_SERVER === "true" ||
     /[/\\](?:\$bunfs|~BUN)(?:[/\\]|$)/i.test(API_DIR)
