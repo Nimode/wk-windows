@@ -71,6 +71,7 @@ import { readApiKeyCheck, verifyApiKey } from "./utils/verify-api-key";
 import { initializeWebSocketAdapter, shutdownWebSocketAdapter } from "./ws";
 import { registerWebSocketRoutes } from "./ws/routes";
 import { MAX_WEBSOCKET_MESSAGE_BYTES } from "./ws/security";
+import { registerDesktopShellRoutes } from "./standalone/desktop-shell-routes";
 
 const isBunRuntime = "Bun" in globalThis;
 
@@ -213,6 +214,7 @@ export function createApp() {
     registerPublicRoutes(api);
 
   registerPublicStandaloneRoutes(api);
+  registerDesktopShellRoutes(api);
 
   api.use("/auth/*", async (c, next) => {
     const apiKeyHeader = c.req.header("x-api-key")?.trim();
@@ -478,14 +480,16 @@ export async function startServer(
   let shuttingDown = false;
 
   if (isBunRuntime && bunWebsocket) {
-    const bunGlobal = (globalThis as unknown as {
-      Bun: {
-        serve: (opts: Record<string, unknown>) => {
-          stop: (closeActive?: boolean) => void;
-          upgrade: (req: Request, opts?: unknown) => boolean;
+    const bunGlobal = (
+      globalThis as unknown as {
+        Bun: {
+          serve: (opts: Record<string, unknown>) => {
+            stop: (closeActive?: boolean) => void;
+            upgrade: (req: Request, opts?: unknown) => boolean;
+          };
         };
-      };
-    }).Bun;
+      }
+    ).Bun;
 
     const bunServer = bunGlobal.serve({
       port,

@@ -105,6 +105,10 @@ import {
   workspaceTable,
   workspaceUserTable,
 } from "./schema";
+import {
+  startPgliteCheckpoints,
+  stopPgliteCheckpoints,
+} from "./pglite-checkpoint";
 
 config();
 
@@ -294,6 +298,7 @@ export async function initStandaloneDatabase(): Promise<DatabaseInstance> {
   if (!pgliteClient) {
     pgliteInitPromise ??= createEmbeddedPglite();
     pgliteClient = await pgliteInitPromise;
+    startPgliteCheckpoints(() => pgliteClient);
   }
 
   if (!dbInstance) {
@@ -321,6 +326,7 @@ export async function exportPgliteDataArchive(): Promise<File | Blob | null> {
 }
 
 export async function closeDatabase(): Promise<void> {
+  stopPgliteCheckpoints();
   if (pgliteClient) {
     const client = pgliteClient;
     pgliteClient = undefined;

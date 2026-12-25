@@ -1,15 +1,27 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::io::{Read, Write};
-use std::net::{SocketAddr, TcpListener, TcpStream};
+mod close_behavior;
+mod desktop_runtime;
+mod desktop_settings;
+mod local_api;
+#[cfg(windows)]
+mod session_end;
+mod tray;
+
+use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use tauri::menu::{Menu, MenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, RunEvent};
+use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
+use tauri_plugin_autostart::MacosLauncher;
+
+use desktop_runtime::DesktopRuntime;
+use local_api::is_wk_sidecar;
+
+/// Passed by the autostart entry: start in the tray without a window.
+const BACKGROUND_ARG: &str = "--background";
 
 #[cfg(windows)]
 use std::os::windows::io::AsRawHandle;
@@ -207,90 +219,6 @@ fn resolve_wk_data_dir(app: &AppHandle) -> PathBuf {
         .unwrap_or_else(|_| PathBuf::from(".").join("wk-data"))
 }
 
-/// True when a WK sidecar answers on `port` (not just any HTTP server).
-fn is_wk_sidecar(port: u16) -> bool {
-    let addr: SocketAddr = match format!("127.0.0.1:{}", port).parse() {
-        Ok(a) => a,
-        Err(_) => return false,
-    };
-
-    let mut stream = match TcpStream::connect_timeout(&addr, Duration::from_millis(250)) {
-        Ok(s) => s,
-        Err(_) => return false,
-    };
-
-    let _ = stream.set_read_timeout(Some(Duration::from_millis(400)));
-    let _ = stream.set_write_timeout(Some(Duration::from_millis(400)));
-
-    let req = format!(
-        "GET /api/standalone/info HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\r\n",
-        port
-    );
-    if stream.write_all(req.as_bytes()).is_err() {
-        return false;
-    }
-
-    // Headers and body may arrive in separate reads; collect up to 8 KiB.
-    let mut response = Vec::new();
-    let mut buf = [0u8; 1024];
-    while response.len() < 8192 {
-        match stream.read(&mut buf) {
-            Ok(0) => break,
-            Ok(n) => response.extend_from_slice(&buf[..n]),
-            Err(_) => break,
-        }
-    }
-
-    let text = String::from_utf8_lossy(&response);
-    (text.starts_with("HTTP/1.1 200") || text.starts_with("HTTP/1.0 200"))
-        && text.contains("\"standalone\":true")
-}
-
-fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
-    let show_item = MenuItem::with_id(app, "show", "打开 WK 主界面", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "quit", "安全退出", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
-
-    let mut builder = TrayIconBuilder::new()
-        .menu(&menu)
-        .tooltip("WK")
-        .show_menu_on_left_click(false)
-        .on_menu_event(|app_handle, event| match event.id.as_ref() {
-            "show" => {
-                if let Some(window) = app_handle.get_webview_window("main") {
-                    let _ = window.unminimize();
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
-            }
-            "quit" => {
-                app_handle.exit(0);
-            }
-            _ => {}
-        })
-        .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                if let Some(window) = tray.app_handle().get_webview_window("main") {
-                    let _ = window.unminimize();
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
-            }
-        });
-
-    if let Some(icon) = app.default_window_icon().cloned() {
-        builder = builder.icon(icon);
-    }
-
-    let _ = builder.build(app)?;
-    Ok(())
-}
-
 fn set_splash_status(window_handle: &AppHandle, message: &str) {
     if let Some(window) = window_handle.get_webview_window("main") {
         if let Ok(json_msg) = serde_json::to_string(message) {
@@ -311,11 +239,19 @@ fn show_main_window(app: &AppHandle) {
     }
 }
 
+/// Clean sidecar stop. Safe to call more than once (exit and session end).
+fn stop_sidecar(app: &AppHandle) {
+    if let Ok(mut state) = app.state::<Mutex<SidecarState>>().lock() {
+        state.graceful_stop();
+    }
+}
+
 fn spawn_sidecar(
     handle: &AppHandle,
     port: u16,
     data_dir: &Path,
     log_path: &Path,
+    desktop_token: &str,
 ) -> Result<(), String> {
     let sidecar_path = locate_sidecar_binary(handle).ok_or_else(|| {
         "未找到本地服务程序 (wk-sidecar.exe)，请尝试重新安装。".to_string()
@@ -334,6 +270,7 @@ fn spawn_sidecar(
         .env("KANEO_CLIENT_URL", &origin)
         .env("CORS_ORIGINS", &origin)
         .env("WK_DATA_DIR", clean_windows_path(data_dir))
+        .env("WK_DESKTOP_TOKEN", desktop_token)
         .stdin(Stdio::piped());
     // Keep sidecar output for diagnosis instead of discarding it.
     match std::fs::OpenOptions::new()
@@ -392,25 +329,54 @@ fn spawn_sidecar(
 }
 
 fn main() {
+    let start_in_background = std::env::args().any(|arg| arg == BACKGROUND_ARG);
+
     let app = tauri::Builder::default()
         // Must be registered first. A second launch focuses the running WK
         // instead of starting another sidecar against the same database.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            show_main_window(app);
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if !args.iter().any(|arg| arg == BACKGROUND_ARG) {
+                show_main_window(app);
+            }
         }))
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            Some(vec![BACKGROUND_ARG]),
+        ))
+        .plugin(tauri_plugin_dialog::init())
         .manage(Mutex::new(SidecarState {
             stdin: None,
             child: None,
             #[cfg(windows)]
             job_handle: 0,
         }))
-        .setup(|app| {
+        .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                close_behavior::on_close_requested(window, api);
+            }
+        })
+        .setup(move |app| {
             let handle = app.handle().clone();
-            let _ = setup_tray(&handle);
 
             let data_dir = resolve_wk_data_dir(&handle);
             let _ = std::fs::create_dir_all(&data_dir);
             let log_path = data_dir.join("sidecar.log");
+            handle.manage(DesktopRuntime::new(data_dir.clone()));
+            let _ = tray::setup_tray(&handle);
+
+            // The window starts hidden (tauri.conf.json) so an autostart
+            // launch stays in the tray.
+            if let Some(window) = handle.get_webview_window("main") {
+                #[cfg(windows)]
+                session_end::install(&handle, &window);
+                if !start_in_background {
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
+            }
 
             // Waiting for the port can take seconds; keep it off the main
             // thread so the splash window stays responsive.
@@ -418,8 +384,17 @@ fn main() {
             std::thread::spawn(move || {
                 let log_path_display = clean_windows_path(&log_path);
                 let port = choose_sidecar_port(&window_handle);
+                let token = {
+                    let runtime = window_handle.state::<DesktopRuntime>();
+                    if let Ok(mut slot) = runtime.port.lock() {
+                        *slot = Some(port);
+                    }
+                    runtime.token.clone()
+                };
 
-                if let Err(err_msg) = spawn_sidecar(&window_handle, port, &data_dir, &log_path) {
+                if let Err(err_msg) =
+                    spawn_sidecar(&window_handle, port, &data_dir, &log_path, &token)
+                {
                     set_splash_status(&window_handle, &err_msg);
                     return;
                 }
@@ -433,6 +408,7 @@ fn main() {
                             let js = format!("window.location.replace('http://127.0.0.1:{}/');", port);
                             let _ = window.eval(&js);
                         }
+                        tray::start_tooltip_updates(window_handle.clone());
                         return;
                     }
 
@@ -481,9 +457,7 @@ fn main() {
 
     app.run(|app_handle, event| {
         if let RunEvent::Exit = event {
-            if let Ok(mut state) = app_handle.state::<Mutex<SidecarState>>().lock() {
-                state.graceful_stop();
-            }
+            stop_sidecar(app_handle);
         }
     });
 }
