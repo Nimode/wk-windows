@@ -1,10 +1,15 @@
 import { nullableResponseTimestamp, responseTimestamp, z } from "../openapi";
 import { MAIL_ERROR_CODES } from "./imap/describe-imap-error";
+import { MAIL_FOLDER_ROLES } from "./folders";
 import { mailProviderSchema } from "./schema";
 
 export const mailErrorCodeSchema = z.enum(MAIL_ERROR_CODES).openapi({
   description:
-    "Stable failure reason for the client to translate: auth_failed, unsafe_login (the server wants the client identified or the login confirmed), timeout, host_not_found, connection_failed, tls_error, blocked_host (private address on a shared server), mailbox_unavailable, message_unavailable, credentials_unreadable or unknown.",
+    "Stable failure reason for the client to translate: auth_failed, unsafe_login (the server wants the client identified or the login confirmed), timeout, host_not_found, connection_failed, tls_error, blocked_host (private address on a shared server), mailbox_unavailable, message_unavailable, credentials_unreadable, mailbox_changed (the mailbox was reset on the server; sync first), trash_unavailable (the account has no Trash folder), command_failed (the server refused the change) or unknown.",
+});
+
+const mailFolderSchema = z.enum(MAIL_FOLDER_ROLES).openapi({
+  description: "The mailbox the message is in: INBOX or the account's Trash.",
 });
 
 export const mailAccountSchema = z
@@ -64,6 +69,7 @@ export const mailMessageSummarySchema = z
   .object({
     id: z.string(),
     accountId: z.string(),
+    folder: mailFolderSchema,
     subject: z.string().nullable(),
     fromName: z.string().nullable(),
     fromAddress: z.string().nullable(),
@@ -73,8 +79,10 @@ export const mailMessageSummarySchema = z
     }),
     hasAttachments: z.boolean(),
     isRead: z.boolean().openapi({
-      description:
-        "Read state kept in WK only; the mail server is not changed.",
+      description: "Mirrors the server's \\Seen flag.",
+    }),
+    isFlagged: z.boolean().openapi({
+      description: "Starred; mirrors the server's \\Flagged flag.",
     }),
   })
   .openapi("MailMessageSummary");
@@ -115,6 +123,10 @@ export const mailMessageSchema = mailMessageSummarySchema
         "The message was too large to download; only its envelope is stored.",
     }),
     attachments: z.array(mailAttachmentSchema),
+    allowRemoteImages: z.boolean().openapi({
+      description:
+        "Remote images may load for this message: the user loads them for all mail or trusts its sender.",
+    }),
   })
   .openapi("MailMessage");
 
@@ -135,3 +147,59 @@ export const mailOpenAttachmentSchema = z
 export const mailDeleteResultSchema = z
   .object({ success: z.boolean() })
   .openapi("MailDeleteResult");
+
+export const mailActionResultSchema = z
+  .object({
+    outcomes: z
+      .array(
+        z.object({
+          accountId: z.string(),
+          folder: mailFolderSchema,
+          ok: z.boolean(),
+          count: z.number().int().openapi({
+            description: "Messages of this account and mailbox in the request.",
+          }),
+          errorCode: mailErrorCodeSchema.nullable(),
+          message: z.string().nullable().openapi({
+            description: "Short server message when this part failed.",
+          }),
+        }),
+      )
+      .openapi({
+        description:
+          "One entry per account and mailbox. A failed part was rolled back in WK.",
+      }),
+    failedIds: z.array(z.string()).openapi({
+      description: "Messages whose change was rolled back.",
+    }),
+    skipped: z.number().int().openapi({
+      description:
+        "Ids that were not found for this user or not valid for the action.",
+    }),
+  })
+  .openapi("MailActionResult");
+
+export const mailViewCountsSchema = z
+  .object({
+    inboxUnread: z.number().int(),
+    starred: z.number().int(),
+    trash: z.number().int(),
+  })
+  .openapi("MailViewCounts");
+
+export const mailSettingsSchema = z
+  .object({
+    autoLoadRemoteImages: z.boolean(),
+    syncReadOnOpen: z.boolean(),
+  })
+  .openapi("MailSettings");
+
+export const mailTrustedSenderSchema = z
+  .object({
+    id: z.string(),
+    address: z.string(),
+    createdAt: responseTimestamp,
+  })
+  .openapi("MailTrustedSender");
+
+export const mailTrustedSenderListSchema = z.array(mailTrustedSenderSchema);

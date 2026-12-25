@@ -5351,18 +5351,23 @@
       "emptyInbox": "还没有邮件，下次同步后新邮件会显示在这里。",
       "selectPrompt": "选择一封邮件查看内容",
       "noAccountsTitle": "还没有邮箱账户",
-      "noAccountsDescription": "添加 QQ、163、Gmail、iCloud 或其他支持 IMAP 的邮箱，就能在这里集中查看所有邮件。WK 只读取邮件，不会修改或删除服务器上的任何邮件。",
+      "noAccountsDescription": "添加 QQ、163、Gmail、iCloud 或其他支持 IMAP 的邮箱，就能在这里集中查看所有邮件。在 WK 中标记已读、加星标和删除邮件，都会同步到邮箱。",
       "addAccount": "添加邮箱账户",
       "manageAccounts": "管理账户",
       "toastSynced": "邮件已同步",
-      "toastSyncFailed": "邮件同步失败"
+      "toastSyncFailed": "邮件同步失败",
+      "emptyStarred": "没有星标邮件。给邮件加星标后会显示在这里。",
+      "emptyTrash": "回收站是空的。"
     },
     "list": {
       "label": "邮件列表",
       "unread": "未读",
       "hasAttachments": "含附件",
       "noSubject": "（无主题）",
-      "unknownSender": "未知发件人"
+      "unknownSender": "未知发件人",
+      "selectAll": "全选",
+      "selectMessage": "选择“{{subject}}”",
+      "starred": "已加星标"
     },
     "detail": {
       "back": "邮件",
@@ -5370,9 +5375,7 @@
       "to": "收件人",
       "cc": "抄送",
       "date": "时间",
-      "markRead": "标为已读",
-      "markUnread": "标为未读",
-      "showRemoteImages": "显示远程图片",
+      "showRemoteImages": "显示图片",
       "remoteImagesBlocked": "为保护隐私，已阻止加载远程图片。",
       "attachments": "附件",
       "openAttachment": "打开 {{filename}}",
@@ -5383,7 +5386,8 @@
       "oversized": "这封邮件过大，未下载正文。请在邮箱服务商的应用中查看。",
       "emptyBody": "这封邮件没有正文。",
       "frameTitle": "邮件正文",
-      "loadError": "邮件加载失败。"
+      "loadError": "邮件加载失败。",
+      "alwaysShowFrom": "始终显示来自 {{sender}} 的图片"
     },
     "errors": {
       "auth_failed": "邮件服务器拒绝了登录。请检查：邮箱地址是否完整；授权码是否为最新生成的；邮箱网页版设置中是否已开启 IMAP 服务。使用自定义服务器时，还请检查用户名。已暂停自动收取，修改账户或测试连接成功后会自动恢复。",
@@ -5396,13 +5400,16 @@
       "mailbox_unavailable": "无法打开收件箱。",
       "message_unavailable": "这封邮件已不在邮件服务器上。",
       "credentials_unreadable": "无法读取已保存的密码，请重新输入。",
-      "unknown": "与邮件服务器通信时出错。"
+      "unknown": "与邮件服务器通信时出错。",
+      "mailbox_changed": "邮箱在服务器上发生了变化，请先同步再重试。",
+      "trash_unavailable": "该账户没有回收站文件夹，邮件未被删除。",
+      "command_failed": "邮件服务器拒绝了此操作。"
     },
     "accounts": {
       "navLabel": "邮箱账户",
       "pageTitle": "邮箱账户",
       "title": "邮箱账户",
-      "subtitle": "WK 通过 IMAP 读取这些邮箱。只读同步，不会修改或删除服务器上的邮件。",
+      "subtitle": "WK 通过 IMAP 读取这些邮箱。在 WK 中标记已读、加星标和删除邮件，都会同步到服务器。",
       "add": "添加账户",
       "empty": "还没有邮箱账户",
       "emptyDescription": "添加账户后，即可在“邮件”中查看它的收件箱。",
@@ -5424,7 +5431,7 @@
       "deleting": "正在删除…",
       "dialogAddTitle": "添加邮箱账户",
       "dialogEditTitle": "编辑邮箱账户",
-      "dialogDescription": "WK 通过 IMAP 连接，只读取收件箱。首次同步最近 30 天的邮件。",
+      "dialogDescription": "WK 通过 IMAP 连接，同步收件箱和回收站。首次同步最近 30 天的邮件。",
       "provider": "邮箱类型",
       "providers": {
         "163": "网易 163 邮箱",
@@ -5474,6 +5481,65 @@
       "securityPlain": "STARTTLS 或不加密",
       "statusLoginPaused": "登录失败，已暂停自动收取",
       "serverReply": "服务器返回：{{message}}"
+    },
+    "views": {
+      "label": "邮箱文件夹",
+      "inbox": "收件箱",
+      "starred": "星标",
+      "trash": "回收站"
+    },
+    "batch": {
+      "label": "已选邮件",
+      "selected_other": "已选 {{count}} 封",
+      "clear": "取消选择"
+    },
+    "actions": {
+      "markRead": "标为已读",
+      "markUnread": "标为未读",
+      "star": "加星标",
+      "unstar": "取消星标",
+      "delete": "删除",
+      "restore": "恢复",
+      "deleteForever": "彻底删除",
+      "syncFailed": "同步到邮箱失败",
+      "partialFailed_other": "{{total}} 封邮件中有 {{failed}} 封未能同步到邮箱",
+      "serverReason": "服务器返回：{{message}}",
+      "done": {
+        "markRead_other": "已将 {{count}} 封邮件标为已读",
+        "markUnread_other": "已将 {{count}} 封邮件标为未读",
+        "star_other": "已为 {{count}} 封邮件加星标",
+        "unstar_other": "已取消 {{count}} 封邮件的星标",
+        "delete_other": "已将 {{count}} 封邮件移到回收站",
+        "restore_other": "已将 {{count}} 封邮件恢复到收件箱",
+        "deleteForever_other": "已彻底删除 {{count}} 封邮件"
+      }
+    },
+    "trash": {
+      "empty": "清空回收站",
+      "emptying": "正在清空…",
+      "emptyAllTitle": "清空所有账户的回收站？",
+      "emptyAccountTitle": "清空“{{label}}”的回收站？",
+      "emptyDescription": "WK 回收站中显示的邮件将从邮件服务器上永久删除，无法恢复。",
+      "emptied_other": "已彻底删除 {{count}} 封邮件",
+      "deleteForeverTitle_other": "彻底删除 {{count}} 封邮件？",
+      "deleteForeverDescription": "邮件将从邮件服务器上永久删除，无法恢复。",
+      "deleting": "正在删除…"
+    },
+    "preferences": {
+      "title": "邮件偏好",
+      "description": "设置 WK 如何显示邮件以及如何与邮箱同步。",
+      "loadFailed": "邮件偏好加载失败。",
+      "saveFailed": "邮件偏好保存失败",
+      "syncReadOnOpen": "打开邮件时同步已读状态到邮箱服务器",
+      "syncReadOnOpenDescription": "关闭后，打开邮件只在 WK 中标为已读。手动“标为已读”“标为未读”始终会同步。",
+      "autoLoadRemoteImages": "自动显示所有远程图片",
+      "autoLoadRemoteImagesDescription": "远程图片可能会让发件人知道你打开了邮件。关闭时，只有受信任的发件人或你手动允许时才会加载图片。",
+      "trustedSenders": "受信任的发件人",
+      "noTrustedSenders": "还没有受信任的发件人",
+      "noTrustedSendersDescription": "在邮件中选择“始终显示来自…的图片”，即可添加该发件人。",
+      "remove": "移除",
+      "removeTrustedSender": "不再信任 {{address}}",
+      "senderTrusted": "以后将始终显示来自 {{address}} 的图片"
     }
   }
 }

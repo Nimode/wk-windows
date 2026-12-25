@@ -13,12 +13,12 @@ const BASE_STYLE = [
 /**
  * The document for the mail frame. The HTML is already sanitized by the API;
  * this CSP is the second line: nothing remote loads except, when allowed,
- * https images. The frame is sandboxed without scripts by the caller.
+ * http and https images. The frame is sandboxed without scripts by the caller.
  */
 export function buildMailSrcdoc(html: string, allowRemoteImages: boolean) {
   const csp = [
     "default-src 'none'",
-    `img-src data:${allowRemoteImages ? " https:" : ""}`,
+    `img-src data:${allowRemoteImages ? " https: http:" : ""}`,
     "style-src 'unsafe-inline'",
     "font-src data:",
     "base-uri 'none'",

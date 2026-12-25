@@ -1,4 +1,8 @@
-import type { MailErrorCode, MailProvider } from "@/types/mail";
+import type {
+  MailErrorCode,
+  MailMessageAction,
+  MailProvider,
+} from "@/types/mail";
 
 // Static keys so every string stays visible to the i18n tooling.
 export const MAIL_ERROR_KEYS: Record<MailErrorCode, string> = {
@@ -12,7 +16,20 @@ export const MAIL_ERROR_KEYS: Record<MailErrorCode, string> = {
   mailbox_unavailable: "mail:errors.mailbox_unavailable",
   message_unavailable: "mail:errors.message_unavailable",
   credentials_unreadable: "mail:errors.credentials_unreadable",
+  mailbox_changed: "mail:errors.mailbox_changed",
+  trash_unavailable: "mail:errors.trash_unavailable",
+  command_failed: "mail:errors.command_failed",
   unknown: "mail:errors.unknown",
+};
+
+export const MAIL_ACTION_DONE_KEYS: Record<MailMessageAction, string> = {
+  markRead: "mail:actions.done.markRead",
+  markUnread: "mail:actions.done.markUnread",
+  star: "mail:actions.done.star",
+  unstar: "mail:actions.done.unstar",
+  delete: "mail:actions.done.delete",
+  restore: "mail:actions.done.restore",
+  deleteForever: "mail:actions.done.deleteForever",
 };
 
 export const MAIL_PROVIDER_LABEL_KEYS: Record<MailProvider, string> = {

@@ -1,5 +1,5 @@
 import { MailOpenIcon, SearchIcon } from "lucide-react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import {
@@ -22,6 +22,8 @@ type MailToolbarProps = {
   onAccountChange: (accountId?: string) => void;
   onUnreadOnlyChange: (unreadOnly: boolean) => void;
   onSearchChange: (search: string) => void;
+  /** Extra control at the end of the filter row. */
+  trailing?: ReactNode;
 };
 
 export function MailToolbar({
@@ -32,6 +34,7 @@ export function MailToolbar({
   onAccountChange,
   onUnreadOnlyChange,
   onSearchChange,
+  trailing,
 }: MailToolbarProps) {
   const { t } = useTranslation();
   const searchId = useId();
@@ -100,6 +103,7 @@ export function MailToolbar({
           <MailOpenIcon aria-hidden="true" />
           {t("mail:page.unreadOnly")}
         </Toggle>
+        {trailing}
       </div>
     </div>
   );

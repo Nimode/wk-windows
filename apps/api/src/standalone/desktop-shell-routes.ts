@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { count, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type { ApiEnvironment } from "../api-environment";
 import db from "../database";
@@ -41,7 +41,8 @@ async function syncAllEnabledAccounts() {
  * Internal routes for the WK desktop shell (tray tooltip and menu). They are
  * not part of the public API: they only exist when the shell started this
  * sidecar with a per-launch token, and every request must carry that token.
- * The desktop app has a single local user, so counts cover all local mail.
+ * The desktop app has a single local user, so counts cover all local INBOX
+ * mail; the trash is not counted.
  */
 export function registerDesktopShellRoutes(api: OpenAPIHono<ApiEnvironment>) {
   const token = process.env.WK_DESKTOP_TOKEN?.trim() ?? "";
@@ -60,7 +61,12 @@ export function registerDesktopShellRoutes(api: OpenAPIHono<ApiEnvironment>) {
     const [row] = await db
       .select({ count: count() })
       .from(mailMessageTable)
-      .where(eq(mailMessageTable.isRead, false));
+      .where(
+        and(
+          eq(mailMessageTable.folder, "inbox"),
+          eq(mailMessageTable.isRead, false),
+        ),
+      );
     return c.json({ count: row?.count ?? 0 });
   });
 

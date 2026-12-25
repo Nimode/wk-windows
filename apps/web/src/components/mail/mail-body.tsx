@@ -1,24 +1,26 @@
-import { ImageIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
 import type { MailMessage } from "@/types/mail";
 import { buildMailSrcdoc, hasRemoteImages } from "./build-mail-srcdoc";
 import { MailNotice } from "./mail-notice";
+import { MailRemoteImagesBanner } from "./mail-remote-images-banner";
 import { useAutoHeightFrame } from "./use-auto-height-frame";
 
 type MailBodyProps = {
   message: Pick<
     MailMessage,
     "html" | "text" | "htmlTruncated" | "textTruncated" | "oversized"
-  >;
+  > &
+    Partial<Pick<MailMessage, "allowRemoteImages" | "fromAddress">>;
 };
 
 /** Callers remount this per message, so remote images reset each time. */
 export function MailBody({ message }: MailBodyProps) {
   const { t } = useTranslation();
-  const [allowRemoteImages, setAllowRemoteImages] = useState(false);
+  const [shownOnce, setShownOnce] = useState(false);
   const { frameRef, height, handleLoad } = useAutoHeightFrame();
+  // Allowed by the user's settings or a trusted sender, or just this once.
+  const allowRemoteImages = Boolean(message.allowRemoteImages) || shownOnce;
 
   if (message.oversized)
     return <MailNotice>{t("mail:detail.oversized")}</MailNotice>;
@@ -28,20 +30,10 @@ export function MailBody({ message }: MailBodyProps) {
     return (
       <div className="flex flex-col gap-2">
         {remote && !allowRemoteImages ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 px-3 py-1.5 text-muted-foreground text-xs">
-            <span className="flex-1">
-              {t("mail:detail.remoteImagesBlocked")}
-            </span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={() => setAllowRemoteImages(true)}
-            >
-              <ImageIcon aria-hidden="true" />
-              {t("mail:detail.showRemoteImages")}
-            </Button>
-          </div>
+          <MailRemoteImagesBanner
+            sender={message.fromAddress ?? null}
+            onShowOnce={() => setShownOnce(true)}
+          />
         ) : null}
         {message.htmlTruncated ? (
           <MailNotice>{t("mail:detail.htmlTruncated")}</MailNotice>

@@ -6,7 +6,8 @@ describe("prepareBodies", () => {
     expect(
       prepareBodies('<p>Hi<img src=x onerror="alert(1)"></p>', "Hi"),
     ).toEqual({
-      html: '<p>Hi<img src="x" /></p>',
+      // The handler goes; the relative src could point at the local app.
+      html: "<p>Hi<img /></p>",
       htmlTruncated: false,
       text: "Hi",
       textTruncated: false,

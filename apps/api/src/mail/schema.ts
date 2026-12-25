@@ -1,5 +1,7 @@
 import { pagingNumber, z } from "../openapi";
-import { MAIL_SYNC_INTERVALS } from "./limits";
+import { MAIL_MESSAGE_ACTIONS } from "./actions/message-action";
+import { MAIL_VIEWS } from "./folders";
+import { MAIL_ACTION_MAX_IDS, MAIL_SYNC_INTERVALS } from "./limits";
 import { MAIL_PROVIDERS } from "./providers";
 
 const host = z
@@ -104,7 +106,13 @@ export const syncMailBody = z.object({
   }),
 });
 
+export const mailViewSchema = z.enum(MAIL_VIEWS).openapi({
+  description:
+    "Which list: `inbox` (INBOX mail), `starred` (flagged INBOX mail) or `trash` (the account's Trash folder).",
+});
+
 export const listMailMessagesQuery = z.object({
+  view: mailViewSchema.default("inbox"),
   accountId: z.string().min(1).optional().openapi({
     description: "Only messages of this account.",
   }),
@@ -119,4 +127,60 @@ export const listMailMessagesQuery = z.object({
   offset: pagingNumber(0, 100_000, 0),
 });
 
-export const setMailReadBody = z.object({ isRead: z.boolean() });
+export const mailViewCountsQuery = z.object({
+  accountId: z.string().min(1).optional().openapi({
+    description: "Count only this account's messages.",
+  }),
+});
+
+export const setMailReadBody = z.object({
+  isRead: z.boolean(),
+  opened: z.boolean().optional().openapi({
+    description:
+      "The message was just opened. Its \\Seen flag on the server is then only set when the user's `syncReadOnOpen` setting is on.",
+  }),
+});
+
+export const mailMessageActionSchema = z.enum(MAIL_MESSAGE_ACTIONS).openapi({
+  description:
+    "markRead/markUnread set \\Seen, star/unstar set \\Flagged, delete moves INBOX mail to Trash, restore moves Trash mail back to INBOX, deleteForever expunges Trash mail permanently.",
+});
+
+export const mailMessageActionBody = z.object({
+  action: mailMessageActionSchema,
+  ids: z
+    .array(z.string().min(1).max(64))
+    .min(1)
+    .max(MAIL_ACTION_MAX_IDS)
+    .openapi({
+      description: `Up to ${MAIL_ACTION_MAX_IDS} message ids. Ids that are not the user's, or not valid for the action (e.g. restoring INBOX mail), are skipped.`,
+    }),
+  opened: z.boolean().optional().openapi({
+    description:
+      "With markRead: the message was just opened, so the server is only told when the user's `syncReadOnOpen` setting is on.",
+  }),
+});
+
+export const emptyMailTrashBody = z.object({
+  accountId: z.string().min(1).optional().openapi({
+    description: "Empty only this account's Trash. Omit for every account.",
+  }),
+});
+
+export const updateMailSettingsBody = z.object({
+  autoLoadRemoteImages: z.boolean().optional().openapi({
+    description: "Load remote images in every message.",
+  }),
+  syncReadOnOpen: z.boolean().optional().openapi({
+    description:
+      "Opening a message also marks it read on the mail server, not only in WK.",
+  }),
+});
+
+export const addTrustedSenderBody = z.object({
+  address: z.email().max(254).openapi({
+    description: "Sender address; stored lower-cased.",
+  }),
+});
+
+export const trustedSenderParam = z.object({ id: z.string().min(1) });

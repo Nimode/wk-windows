@@ -15,11 +15,12 @@ describe("buildMailSrcdoc", () => {
     expect(csp).not.toContain("script-src");
   });
 
-  it("allows https images only when asked", () => {
+  it("allows http and https images only when asked", () => {
     const csp = cspOf(buildMailSrcdoc("<p>Hi</p>", true));
 
-    expect(csp).toContain("img-src data: https:");
-    expect(csp).not.toContain("http:");
+    expect(csp).toContain("img-src data: https: http:;");
+    expect(csp).toContain("default-src 'none'");
+    expect(cspOf(buildMailSrcdoc("<p>Hi</p>", false))).not.toContain("http");
   });
 
   it("keeps links from navigating the frame and hides the referrer", () => {
@@ -34,6 +35,8 @@ describe("buildMailSrcdoc", () => {
 describe("hasRemoteImages", () => {
   it("finds remote image sources and backgrounds", () => {
     expect(hasRemoteImages('<img src="https://cdn.test/a.png">')).toBe(true);
+    expect(hasRemoteImages('<img src="http://cdn.test/a.png">')).toBe(true);
+    expect(hasRemoteImages("<img SRC=HTTP://cdn.test/a.png>")).toBe(true);
     expect(hasRemoteImages("<td background='http://x.test/b.gif'>")).toBe(true);
     expect(
       hasRemoteImages('<div style="background:url( https://x.test/c)">'),

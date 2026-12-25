@@ -6,6 +6,7 @@ import {
   normalizeMailPassword,
   resolveLoginUsername,
 } from "../login-credentials";
+import { resetFolderStates } from "../folder-state";
 import { encryptMailPassword } from "../password-crypto";
 import type { updateMailAccountBody } from "../schema";
 import { serializeMailAccount } from "../serialize-account";
@@ -48,10 +49,6 @@ export async function updateMailAccount(
     (patch.host !== undefined && patch.host !== current.host) ||
     (patch.port !== undefined && patch.port !== current.port) ||
     patch.username !== undefined;
-  if (mailboxChanged) {
-    patch.uidValidity = null;
-    patch.lastSeenUid = null;
-  }
   // Any change that could fix a failing login clears the error, which also
   // lifts the pause on automatic syncs after a rejected login.
   const connectionChanged =
@@ -67,6 +64,7 @@ export async function updateMailAccount(
 
   const hasChanges = Object.values(patch).some((value) => value !== undefined);
   if (!hasChanges) return serializeMailAccount(current);
+  if (mailboxChanged) await resetFolderStates(accountId);
 
   const [updated] = await db
     .update(mailAccountTable)

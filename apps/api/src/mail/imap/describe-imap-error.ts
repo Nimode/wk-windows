@@ -1,4 +1,5 @@
 import { ApiError } from "../../errors/api-error";
+import { MailOperationError } from "./mail-operation-error";
 
 export const MAIL_ERROR_CODES = [
   "auth_failed",
@@ -11,6 +12,9 @@ export const MAIL_ERROR_CODES = [
   "mailbox_unavailable",
   "message_unavailable",
   "credentials_unreadable",
+  "mailbox_changed",
+  "trash_unavailable",
+  "command_failed",
   "unknown",
 ] as const;
 
@@ -96,6 +100,12 @@ export function describeImapError(
   error: unknown,
   secrets: string[] = [],
 ): MailErrorDescription {
+  if (error instanceof MailOperationError) {
+    return {
+      code: error.mailCode,
+      message: sanitizeErrorText(error.message, secrets),
+    };
+  }
   if (
     error instanceof ApiError &&
     (error.code === "MAIL_PASSWORD_UNREADABLE" ||

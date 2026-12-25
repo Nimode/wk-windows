@@ -54,7 +54,7 @@ const createAccountRoute = createRoute({
   tags,
   summary: "Add mail account",
   description:
-    "Add an IMAP account for the current user. The password is stored encrypted. The account is synced read-only: WK never changes flags or deletes mail on the server.",
+    "Add an IMAP account for the current user. The password is stored encrypted. WK syncs its INBOX and Trash; read, star and delete actions in WK are written back to the server.",
   middleware: [requireUserSession] as const,
   request: {
     body: {
@@ -140,7 +140,7 @@ const syncRoute = createRoute({
   tags,
   summary: "Sync mail now",
   description:
-    "Fetch new INBOX mail now and wait for it, for every enabled account of the current user or for one account. A sync that is already running is joined. Per-account failures are reported on the returned accounts.",
+    "Fetch new INBOX and Trash mail and refresh the read, star and removal state of known mail now, and wait for it, for every enabled account of the current user or for one account. A sync that is already running is joined. Per-account failures are reported on the returned accounts.",
   middleware: [requireUserSession] as const,
   request: {
     body: {

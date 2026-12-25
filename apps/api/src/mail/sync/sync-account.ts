@@ -1,29 +1,29 @@
 import { eq } from "drizzle-orm";
-import type { FetchMessageObject, ImapFlow } from "imapflow";
 import db from "../../database";
 import { mailAccountTable } from "../../database/schema";
+import { getMailSettings } from "../controllers/get-mail-settings";
+import {
+  type FolderState,
+  loadFolderStates,
+  replaceTrashFolder,
+  saveFolderState,
+} from "../folder-state";
+import { INBOX_PATH, MAIL_FOLDER_ROLES, type MailFolderRole } from "../folders";
 import {
   describeImapError,
   type MailErrorDescription,
 } from "../imap/describe-imap-error";
-import { withImapClient } from "../imap/create-imap-client";
-import {
-  MAIL_INITIAL_WINDOW_DAYS,
-  MAIL_MAX_MESSAGES_PER_RUN,
-  MAIL_RAW_MAX_BYTES,
-  MAIL_SYNC_RUN_BUDGET_MS,
-} from "../limits";
-import { resolveLoginUsername } from "../login-credentials";
-import { decryptMailPassword } from "../password-crypto";
-import { parseFetchedMessage } from "./parse-message";
-import {
-  nextLastSeenUid,
-  planSync,
-  selectUidsToFetch,
-  type SyncPlan,
-} from "./plan-sync";
-import { storeMessage } from "./store-message";
+import type { MailImapClient } from "../imap/mail-imap-client";
+import { resolveTrashPath } from "../imap/resolve-trash-folder";
+import { withAccountClient } from "../imap/with-account-client";
+import { MAIL_SYNC_RUN_BUDGET_MS } from "../limits";
+import { seedReadFlags } from "./seed-read-flags";
 import { setSyncBacklog } from "./sync-backlog";
+import {
+  type FolderProgress,
+  initialFolderProgress,
+  syncFolder,
+} from "./sync-folder";
 import { runExclusive } from "./sync-guard";
 
 type MailAccountRow = typeof mailAccountTable.$inferSelect;
@@ -33,141 +33,108 @@ export type SyncOutcome =
   | { status: "error"; stored: number; error: MailErrorDescription }
   | { status: "missing" };
 
-type Progress = {
-  uidValidity: number | null;
-  lastSeenUid: number | null;
-  stored: number;
-  complete: boolean;
+export type SyncOptions = {
+  /** Mailboxes to sync, INBOX and Trash by default. */
+  roles?: readonly MailFolderRole[];
 };
 
-async function searchUids(client: ImapFlow, plan: SyncPlan) {
-  const found =
-    plan.kind === "window"
-      ? await client.search({ since: plan.since }, { uid: true })
-      : await client.search({ uid: `${plan.afterUid + 1}:*` }, { uid: true });
-  return found || [];
-}
+type RunTotals = { stored: number; complete: boolean };
 
-async function fetchMetadata(client: ImapFlow, uids: number[]) {
-  const metas: FetchMessageObject[] = [];
-  if (uids.length === 0) return metas;
-
-  // Commands cannot run while a FETCH is streaming, so collect first.
-  for await (const message of client.fetch(
-    uids.join(","),
-    {
-      uid: true,
-      size: true,
-      envelope: true,
-      bodyStructure: true,
-      internalDate: true,
-    },
-    { uid: true },
-  )) {
-    metas.push(message);
-  }
-  return metas.sort((a, b) => a.uid - b.uid);
-}
-
-async function downloadSource(client: ImapFlow, meta: FetchMessageObject) {
-  if ((meta.size ?? 0) > MAIL_RAW_MAX_BYTES) return null;
-  const message = await client.fetchOne(
-    String(meta.uid),
-    { source: true },
-    { uid: true },
-  );
-  return message ? (message.source ?? null) : null;
-}
-
-async function parseOrEnvelope(
-  meta: FetchMessageObject,
-  source: Buffer | null,
+async function saveProgress(
+  accountId: string,
+  role: MailFolderRole,
+  path: string,
+  progress: FolderProgress,
 ) {
-  try {
-    return await parseFetchedMessage(meta, source);
-  } catch {
-    // A malformed source still gets listed from its envelope.
-    return parseFetchedMessage(meta, null);
-  }
+  await saveFolderState(accountId, role, path, {
+    uidValidity: progress.uidValidity,
+    lastSeenUid: progress.lastSeenUid,
+    highestModseq: progress.highestModseq,
+    flagsSyncedAt: progress.flagsSyncedAt,
+  });
 }
 
-async function syncInbox(
-  client: ImapFlow,
+async function syncOneFolder(
+  client: MailImapClient,
   account: MailAccountRow,
-  progress: Progress,
+  role: MailFolderRole,
+  path: string,
+  state: FolderState | undefined,
   startedAt: number,
+  totals: RunTotals,
 ) {
-  // EXAMINE: the server keeps every flag, \Seen included, untouched.
-  const lock = await client.getMailboxLock("INBOX", { readOnly: true });
+  const progress = initialFolderProgress(state);
   try {
-    const mailbox = client.mailbox;
-    if (!mailbox) {
-      throw Object.assign(new Error("INBOX is not available"), {
-        mailboxMissing: true,
-      });
-    }
-
-    const uidValidity = Number(mailbox.uidValidity);
-    const uidNext = mailbox.uidNext || null;
-    const plan = planSync(
-      { uidValidity: account.uidValidity, lastSeenUid: account.lastSeenUid },
-      { uidValidity, uidNext },
-      new Date(),
-      MAIL_INITIAL_WINDOW_DAYS,
+    await syncFolder(
+      client,
+      { account, role, path, state, startedAt },
+      progress,
     );
-    progress.uidValidity = uidValidity;
-    progress.lastSeenUid = plan.kind === "window" ? null : plan.afterUid;
-
-    const { uids, capped } = selectUidsToFetch(
-      plan,
-      await searchUids(client, plan),
-      MAIL_MAX_MESSAGES_PER_RUN,
-    );
-    const processed: number[] = [];
-    let complete = !capped;
-
-    for (const meta of await fetchMetadata(client, uids)) {
-      if (Date.now() - startedAt > MAIL_SYNC_RUN_BUDGET_MS) {
-        complete = false;
-        break;
-      }
-      const record = await parseOrEnvelope(
-        meta,
-        await downloadSource(client, meta),
-      );
-      await storeMessage(account, uidValidity, record);
-      processed.push(meta.uid);
-      progress.stored += 1;
-      progress.lastSeenUid = nextLastSeenUid({
-        plan,
-        processedUids: processed,
-        complete: false,
-        uidNext,
-      });
-    }
-
-    progress.lastSeenUid = nextLastSeenUid({
-      plan,
-      processedUids: processed,
-      complete,
-      uidNext,
-    });
-    progress.complete = complete;
   } finally {
-    lock.release();
+    totals.stored += progress.stored;
+    if (!progress.complete) totals.complete = false;
+    // Keep what was stored; the next run resumes after it.
+    await saveProgress(account.id, role, path, progress).catch(() => {});
+  }
+}
+
+async function maybeSeedReadFlags(
+  client: MailImapClient,
+  account: MailAccountRow,
+  state: FolderState | undefined,
+) {
+  if (!state?.uidValidity || state.flagsSyncedAt) return;
+  if (!(await getMailSettings(account.userId)).syncReadOnOpen) return;
+  try {
+    await seedReadFlags(client, account.id, state.uidValidity);
+  } catch (cause) {
+    const error = describeImapError(cause);
+    console.warn(
+      `mail: could not mark earlier read mail of account ${account.id} as read (${error.code}): ${error.message}`,
+    );
+  }
+}
+
+/**
+ * Trash is optional: an account without one simply has no trash view. A
+ * cached path the server no longer opens is discovered again.
+ */
+async function syncTrash(
+  client: MailImapClient,
+  account: MailAccountRow,
+  state: FolderState | undefined,
+  startedAt: number,
+  totals: RunTotals,
+) {
+  const path = state?.path ?? (await resolveTrashPath(client));
+  if (!path) return;
+  try {
+    await syncOneFolder(
+      client,
+      account,
+      "trash",
+      path,
+      state,
+      startedAt,
+      totals,
+    );
+  } catch (cause) {
+    if (!client.usable) throw cause;
+    const fresh = await resolveTrashPath(client);
+    if (fresh === path) throw cause;
+    await replaceTrashFolder(account.id, fresh);
+    // The new folder is synced from scratch on the next run.
+    totals.complete = false;
   }
 }
 
 async function saveOutcome(
   accountId: string,
-  progress: Progress,
   error: MailErrorDescription | null,
 ) {
   await db
     .update(mailAccountTable)
     .set({
-      uidValidity: progress.uidValidity,
-      lastSeenUid: progress.lastSeenUid,
       lastSyncAt: new Date(),
       lastSyncStatus: error ? "error" : "ok",
       lastSyncErrorCode: error?.code ?? null,
@@ -176,7 +143,10 @@ async function saveOutcome(
     .where(eq(mailAccountTable.id, accountId));
 }
 
-async function runSync(accountId: string): Promise<SyncOutcome> {
+async function runSync(
+  accountId: string,
+  roles: readonly MailFolderRole[],
+): Promise<SyncOutcome> {
   const [account] = await db
     .select()
     .from(mailAccountTable)
@@ -184,46 +154,56 @@ async function runSync(accountId: string): Promise<SyncOutcome> {
     .limit(1);
   if (!account) return { status: "missing" };
 
-  const progress: Progress = {
-    uidValidity: account.uidValidity,
-    lastSeenUid: account.lastSeenUid,
-    stored: 0,
-    complete: true,
-  };
-  let password = "";
+  const states = await loadFolderStates([account.id]);
+  const stateOf = (role: MailFolderRole) =>
+    states.find((state) => state.role === role);
+  const totals: RunTotals = { stored: 0, complete: true };
+  const startedAt = Date.now();
 
   try {
-    password = decryptMailPassword(account.password);
-    await withImapClient(
-      {
-        host: account.host,
-        port: account.port,
-        secure: account.secure,
-        username: resolveLoginUsername(account),
-        password,
-      },
-      (client) => syncInbox(client, account, progress, Date.now()),
-    );
-    await saveOutcome(account.id, progress, null);
-    setSyncBacklog(account.id, !progress.complete);
-    return {
-      status: "ok",
-      stored: progress.stored,
-      capped: !progress.complete,
-    };
+    await withAccountClient(account, async (client) => {
+      for (const role of roles) {
+        if (Date.now() - startedAt > MAIL_SYNC_RUN_BUDGET_MS) {
+          totals.complete = false;
+          break;
+        }
+        if (role === "inbox") {
+          await maybeSeedReadFlags(client, account, stateOf("inbox"));
+          await syncOneFolder(
+            client,
+            account,
+            "inbox",
+            INBOX_PATH,
+            stateOf("inbox"),
+            startedAt,
+            totals,
+          );
+        } else {
+          await syncTrash(client, account, stateOf("trash"), startedAt, totals);
+        }
+      }
+    });
+    await saveOutcome(account.id, null);
+    setSyncBacklog(account.id, !totals.complete);
+    return { status: "ok", stored: totals.stored, capped: !totals.complete };
   } catch (cause) {
-    const error = describeImapError(cause, [password]);
+    const error = describeImapError(cause);
     console.warn(
       `mail: sync of account ${account.id} failed (${error.code}): ${error.message}`,
     );
     setSyncBacklog(account.id, false);
-    // Keep what was stored; the next run resumes after it.
-    await saveOutcome(account.id, progress, error).catch(() => {});
-    return { status: "error", stored: progress.stored, error };
+    await saveOutcome(account.id, error).catch(() => {});
+    return { status: "error", stored: totals.stored, error };
   }
 }
 
-/** Syncs one account's INBOX. Concurrent calls for an account share a run. */
-export function syncMailAccount(accountId: string): Promise<SyncOutcome> {
-  return runExclusive(accountId, () => runSync(accountId));
+/**
+ * Syncs one account's INBOX and Trash: new mail, then flags and removals of
+ * known mail. Concurrent calls for an account share a run.
+ */
+export function syncMailAccount(
+  accountId: string,
+  { roles = MAIL_FOLDER_ROLES }: SyncOptions = {},
+): Promise<SyncOutcome> {
+  return runExclusive(accountId, () => runSync(accountId, roles));
 }

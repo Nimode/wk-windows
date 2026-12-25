@@ -15,7 +15,9 @@ import {
 import {
   mailAccountTable,
   mailAttachmentTable,
+  mailFolderStateTable,
   mailMessageTable,
+  mailTrustedSenderTable,
   userTable,
 } from "../../database/schema";
 
@@ -37,6 +39,22 @@ vi.mock("../../database", () => ({
   ),
 }));
 
+// Marking mail read writes \Seen to the server; answer from a fake one.
+vi.mock("../imap/create-imap-client", async () => {
+  const { createFakeImapClient, fakeFolder } =
+    await import("../testing/fake-imap-client");
+  const uids = Object.fromEntries(
+    Array.from({ length: 10 }, (_, index) => [index + 1, []]),
+  );
+  return {
+    withImapClient: (_settings: unknown, work: (client: unknown) => unknown) =>
+      work(
+        createFakeImapClient({ folders: { INBOX: fakeFolder(1, uids) } })
+          .client,
+      ),
+  };
+});
+
 const { createMailAccount } = await import("./create-account");
 const { deleteMailAccount } = await import("./delete-account");
 const { getMailMessage } = await import("./get-message");
@@ -49,6 +67,14 @@ const { syncMailNow } = await import("./sync-now");
 const { testMailConnection } = await import("./test-connection");
 const { updateMailAccount } = await import("./update-account");
 const { storeMessage } = await import("../sync/store-message");
+const { applyMailMessageAction } = await import("./apply-message-action");
+const { emptyMailTrash } = await import("./empty-trash");
+const { getMailViewCounts } = await import("./get-view-counts");
+const { getMailSettings } = await import("./get-mail-settings");
+const { updateMailSettings } = await import("./update-mail-settings");
+const { addTrustedSender } = await import("./add-trusted-sender");
+const { listTrustedSenders } = await import("./list-trusted-senders");
+const { removeTrustedSender } = await import("./remove-trusted-sender");
 
 const ALICE = "user_alice";
 const BOB = "user_bob";
@@ -120,6 +146,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await state.db.delete(mailAccountTable);
+  await state.db.delete(mailTrustedSenderTable);
 });
 
 describe("mail accounts", () => {
@@ -156,18 +183,22 @@ describe("mail accounts", () => {
 
   it("restarts the sync window when the mailbox changes", async () => {
     const account = await createMailAccount(ALICE, accountInput);
-    await state.db
-      .update(mailAccountTable)
-      .set({ uidValidity: 5, lastSeenUid: 40 })
-      .where(eq(mailAccountTable.id, account.id));
+    await state.db.insert(mailFolderStateTable).values([
+      {
+        accountId: account.id,
+        role: "inbox",
+        path: "INBOX",
+        uidValidity: 5,
+        lastSeenUid: 40,
+      },
+      { accountId: account.id, role: "trash", path: "Trash", uidValidity: 9 },
+    ]);
 
     await updateMailAccount(ALICE, account.id, { syncIntervalMinutes: 15 });
-    let [row] = await state.db.select().from(mailAccountTable);
-    expect(row).toMatchObject({ uidValidity: 5, lastSeenUid: 40 });
+    expect(await state.db.select().from(mailFolderStateTable)).toHaveLength(2);
 
     await updateMailAccount(ALICE, account.id, { host: "imap.other.example" });
-    [row] = await state.db.select().from(mailAccountTable);
-    expect(row).toMatchObject({ uidValidity: null, lastSeenUid: null });
+    expect(await state.db.select().from(mailFolderStateTable)).toEqual([]);
   });
 
   it("logs preset accounts in with the address, whatever username is sent", async () => {
@@ -364,5 +395,115 @@ describe("mail messages", () => {
       isRead: true,
     });
     expect(await state.db.select().from(mailAttachmentTable)).toHaveLength(1);
+  });
+});
+
+describe("phase 2 mail endpoints", () => {
+  async function aliceMessage(folder: "inbox" | "trash" = "inbox") {
+    const account = await createMailAccount(ALICE, accountInput);
+    await storeMessage(
+      { id: account.id, userId: ALICE },
+      1,
+      { ...record(1, "<m1@x>"), isFlagged: true },
+      folder,
+    );
+    const [message] = await state.db.select().from(mailMessageTable);
+    if (!message) throw new Error("fixture missing");
+    return { account, message };
+  }
+
+  it("never acts on another user's messages", async () => {
+    const { account, message } = await aliceMessage();
+
+    for (const action of ["markRead", "star", "delete"] as const) {
+      expect(await applyMailMessageAction(BOB, action, [message.id])).toEqual({
+        outcomes: [],
+        failedIds: [],
+        skipped: 1,
+      });
+    }
+    await expectStatus(setMailMessageRead(BOB, message.id, true), 404);
+    await expectStatus(emptyMailTrash(BOB, account.id), 404);
+    expect(await emptyMailTrash(BOB)).toMatchObject({ outcomes: [] });
+
+    const [row] = await state.db.select().from(mailMessageTable);
+    expect(row).toMatchObject({ isRead: false, folder: "inbox" });
+  });
+
+  it("counts views per user", async () => {
+    await aliceMessage();
+
+    expect(await getMailViewCounts(BOB)).toEqual({
+      inboxUnread: 0,
+      starred: 0,
+      trash: 0,
+    });
+    expect(await getMailViewCounts(ALICE)).toEqual({
+      inboxUnread: 1,
+      starred: 1,
+      trash: 0,
+    });
+    expect(
+      (await listMailMessages(ALICE, { view: "starred", limit: 5, offset: 0 }))
+        .items,
+    ).toHaveLength(1);
+    expect(
+      (await listMailMessages(ALICE, { view: "trash", limit: 5, offset: 0 }))
+        .items,
+    ).toHaveLength(0);
+  });
+
+  it("keeps unread trash out of the inbox counts", async () => {
+    await aliceMessage("trash");
+
+    expect(await getMailUnreadCount(ALICE)).toEqual({ count: 0 });
+    expect(await getMailViewCounts(ALICE)).toEqual({
+      inboxUnread: 0,
+      starred: 0,
+      trash: 1,
+    });
+    expect(
+      (await listMailMessages(ALICE, { limit: 5, offset: 0 })).items,
+    ).toEqual([]);
+  });
+
+  it("keeps preferences and trusted senders per user", async () => {
+    await updateMailSettings(ALICE, { autoLoadRemoteImages: true });
+    expect(await getMailSettings(ALICE)).toEqual({
+      autoLoadRemoteImages: true,
+      syncReadOnOpen: true,
+    });
+    expect(await getMailSettings(BOB)).toEqual({
+      autoLoadRemoteImages: false,
+      syncReadOnOpen: true,
+    });
+
+    const sender = await addTrustedSender(ALICE, "News@Shop.Example");
+    expect(sender.address).toBe("news@shop.example");
+    expect(await addTrustedSender(ALICE, "news@shop.example")).toEqual(sender);
+    expect(await listTrustedSenders(BOB)).toEqual([]);
+    await expectStatus(removeTrustedSender(BOB, sender.id), 404);
+    expect(await listTrustedSenders(ALICE)).toHaveLength(1);
+    await removeTrustedSender(ALICE, sender.id);
+    expect(await listTrustedSenders(ALICE)).toEqual([]);
+    await updateMailSettings(ALICE, { autoLoadRemoteImages: false });
+  });
+
+  it("tells the client whether remote images may load", async () => {
+    const { message } = await aliceMessage();
+    expect((await getMailMessage(ALICE, message.id)).allowRemoteImages).toBe(
+      false,
+    );
+
+    // Bob trusting the sender changes nothing for Alice.
+    await addTrustedSender(BOB, "sender@example.com");
+    expect((await getMailMessage(ALICE, message.id)).allowRemoteImages).toBe(
+      false,
+    );
+
+    await addTrustedSender(ALICE, "SENDER@example.com");
+    expect((await getMailMessage(ALICE, message.id)).allowRemoteImages).toBe(
+      true,
+    );
   });
 });

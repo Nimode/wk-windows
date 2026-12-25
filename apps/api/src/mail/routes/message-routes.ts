@@ -5,22 +5,30 @@ import {
   jsonResponse,
 } from "../../openapi";
 import { requireUserSession } from "../../utils/require-user-session";
+import { applyMailMessageAction } from "../controllers/apply-message-action";
+import { emptyMailTrash } from "../controllers/empty-trash";
 import { getMailMessage } from "../controllers/get-message";
 import { getMailUnreadCount } from "../controllers/get-unread-count";
+import { getMailViewCounts } from "../controllers/get-view-counts";
 import { listMailMessages } from "../controllers/list-messages";
 import { openMailAttachment } from "../controllers/open-attachment";
 import { setMailMessageRead } from "../controllers/set-message-read";
 import {
+  mailActionResultSchema,
   mailMessagePageSchema,
   mailMessageSchema,
   mailMessageSummarySchema,
   mailOpenAttachmentSchema,
   mailUnreadCountSchema,
+  mailViewCountsSchema,
 } from "../response";
 import {
+  emptyMailTrashBody,
   listMailMessagesQuery,
   mailAttachmentParam,
+  mailMessageActionBody,
   mailMessageParam,
+  mailViewCountsQuery,
   setMailReadBody,
 } from "../schema";
 
@@ -37,7 +45,7 @@ const listMessagesRoute = createRoute({
   tags,
   summary: "List mail",
   description:
-    "Page through the current user's stored INBOX mail, newest first, optionally limited to one account, unread mail or a text search. Items carry a short preview, never the body.",
+    "Page through one view of the current user's stored mail (INBOX, starred INBOX mail or Trash), newest first, optionally limited to one account, unread mail or a text search. Items carry a short preview, never the body.",
   middleware: [requireUserSession] as const,
   request: { query: listMailMessagesQuery },
   responses: {
@@ -54,7 +62,7 @@ const unreadCountRoute = createRoute({
   tags,
   summary: "Count unread mail",
   description:
-    "Count the current user's stored messages that are unread in WK, across all accounts.",
+    "Count the current user's unread INBOX messages across all accounts. Trash is not counted.",
   middleware: [requireUserSession] as const,
   responses: {
     200: jsonResponse("The unread count", mailUnreadCountSchema),
@@ -69,7 +77,7 @@ const getMessageRoute = createRoute({
   tags,
   summary: "Get mail message",
   description:
-    "Get one message with its recipients, sanitized HTML and text bodies and attachment list. Reading it does not mark it read.",
+    "Get one message with its recipients, sanitized HTML and text bodies, attachment list and whether its remote images may load. Reading it does not mark it read.",
   middleware: [requireUserSession] as const,
   request: { params: mailMessageParam },
   responses: {
@@ -86,7 +94,7 @@ const setReadRoute = createRoute({
   tags,
   summary: "Mark mail read or unread",
   description:
-    "Set a message's read state in WK. The mail server's flags are never changed.",
+    "Mark a message read or unread in WK and set or clear its \\Seen flag on the mail server. When the server refuses, WK's state is rolled back and the request fails with 502.",
   middleware: [requireUserSession] as const,
   request: {
     params: mailMessageParam,
@@ -99,6 +107,74 @@ const setReadRoute = createRoute({
     200: jsonResponse("The updated message", mailMessageSummarySchema),
     403: sessionRequired,
     404: messageNotFound,
+    502: errorResponse(
+      "The mail server could not be reached or refused the change",
+    ),
+  },
+});
+
+const viewCountsRoute = createRoute({
+  method: "get",
+  operationId: "getMailViewCounts",
+  path: "/messages/counts",
+  tags,
+  summary: "Count mail per view",
+  description:
+    "Unread INBOX, starred INBOX and Trash message counts of the current user, optionally for one account.",
+  middleware: [requireUserSession] as const,
+  request: { query: mailViewCountsQuery },
+  responses: {
+    200: jsonResponse("The counts", mailViewCountsSchema),
+    403: sessionRequired,
+  },
+});
+
+const messageActionRoute = createRoute({
+  method: "post",
+  operationId: "applyMailMessageAction",
+  path: "/messages/actions",
+  tags,
+  summary: "Act on mail messages",
+  description:
+    "Mark read or unread, star or unstar, move to Trash, restore from Trash, or permanently delete up to 500 of the current user's messages. WK changes first and the mail server follows, one connection per account and one command per mailbox; parts the server refuses are rolled back and reported per account and mailbox.",
+  middleware: [requireUserSession] as const,
+  request: {
+    body: {
+      required: true,
+      content: { "application/json": { schema: mailMessageActionBody } },
+    },
+  },
+  responses: {
+    200: jsonResponse(
+      "Outcome per account and mailbox",
+      mailActionResultSchema,
+    ),
+    400: errorResponse("Invalid action or too many ids"),
+    403: sessionRequired,
+  },
+});
+
+const emptyTrashRoute = createRoute({
+  method: "post",
+  operationId: "emptyMailTrash",
+  path: "/trash/empty",
+  tags,
+  summary: "Empty mail Trash",
+  description:
+    "Permanently delete every Trash message WK has stored, for one account or all of the current user's accounts. Only those messages are expunged on the server; the folder itself stays.",
+  middleware: [requireUserSession] as const,
+  request: {
+    body: {
+      required: false,
+      content: { "application/json": { schema: emptyMailTrashBody } },
+    },
+  },
+  responses: {
+    200: jsonResponse("Outcome per account", mailActionResultSchema),
+    403: sessionRequired,
+    404: errorResponse(
+      "No mail account with this id belongs to the current user",
+    ),
   },
 });
 
@@ -125,9 +201,10 @@ const openAttachmentRoute = createRoute({
 
 export const mailMessageRoutes = apiRouter()
   .openapi(listMessagesRoute, async (c) => {
-    const { accountId, unread, q, limit, offset } = c.req.valid("query");
+    const { view, accountId, unread, q, limit, offset } = c.req.valid("query");
     return c.json(
       await listMailMessages(c.get("userId"), {
+        view,
         accountId,
         unreadOnly: unread === "true",
         q: q || undefined,
@@ -140,6 +217,25 @@ export const mailMessageRoutes = apiRouter()
   .openapi(unreadCountRoute, async (c) =>
     c.json(await getMailUnreadCount(c.get("userId")), 200),
   )
+  .openapi(viewCountsRoute, async (c) =>
+    c.json(
+      await getMailViewCounts(c.get("userId"), c.req.valid("query").accountId),
+      200,
+    ),
+  )
+  .openapi(messageActionRoute, async (c) => {
+    const { action, ids, opened } = c.req.valid("json");
+    return c.json(
+      await applyMailMessageAction(c.get("userId"), action, ids, { opened }),
+      200,
+    );
+  })
+  .openapi(emptyTrashRoute, async (c) =>
+    c.json(
+      await emptyMailTrash(c.get("userId"), c.req.valid("json")?.accountId),
+      200,
+    ),
+  )
   .openapi(getMessageRoute, async (c) =>
     c.json(await getMailMessage(c.get("userId"), c.req.valid("param").id), 200),
   )
@@ -149,6 +245,7 @@ export const mailMessageRoutes = apiRouter()
         c.get("userId"),
         c.req.valid("param").id,
         c.req.valid("json").isRead,
+        { opened: c.req.valid("json").opened },
       ),
       200,
     ),

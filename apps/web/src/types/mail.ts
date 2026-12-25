@@ -43,7 +43,40 @@ export type MailMessage = InferResponseType<
 
 export type MailAttachment = MailMessage["attachments"][number];
 
+export type MailView = NonNullable<
+  InferRequestType<MailClient["messages"]["$get"]>["query"]["view"]
+>;
+
+export type MailFolder = MailMessageSummary["folder"];
+
+export type MailMessageActionRequest = InferRequestType<
+  MailClient["messages"]["actions"]["$post"]
+>["json"];
+
+export type MailMessageAction = MailMessageActionRequest["action"];
+
+export type MailActionResult = InferResponseType<
+  MailClient["messages"]["actions"]["$post"],
+  200
+>;
+
+export type MailViewCounts = InferResponseType<
+  MailClient["messages"]["counts"]["$get"],
+  200
+>;
+
+export type MailSettings = InferResponseType<
+  MailClient["settings"]["$get"],
+  200
+>;
+
+export type MailTrustedSender = InferResponseType<
+  MailClient["trusted-senders"]["$get"],
+  200
+>[number];
+
 export type MailMessageFilters = {
+  view: MailView;
   accountId?: string;
   unreadOnly: boolean;
   q: string;

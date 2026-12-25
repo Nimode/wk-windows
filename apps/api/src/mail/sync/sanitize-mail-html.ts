@@ -1,4 +1,5 @@
 import sanitizeHtml from "sanitize-html";
+import { stripUnsafeImageReferences } from "./is-safe-mail-image-url";
 
 const LAYOUT_ATTRIBUTES = [
   "align",
@@ -81,5 +82,5 @@ const OPTIONS: sanitizeHtml.IOptions = {
 
 /** Removes scripts, handlers, forms, frames and unsafe URLs from mail HTML. */
 export function sanitizeMailHtml(html: string): string {
-  return sanitizeHtml(html, OPTIONS);
+  return stripUnsafeImageReferences(sanitizeHtml(html, OPTIONS));
 }

@@ -1,7 +1,6 @@
-import { ArrowLeft, MailIcon, MailOpenIcon } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import useSetMailMessageRead from "@/hooks/mutations/mail/use-set-mail-message-read";
 import useMailMessage from "@/hooks/queries/mail/use-mail-message";
 import { formatDateTime } from "@/lib/format";
 import {
@@ -11,19 +10,21 @@ import {
 import { MailAttachmentList } from "./mail-attachment-list";
 import { MailBody } from "./mail-body";
 import { MailHeaderRow } from "./mail-header-row";
+import { MailMessageActions } from "./mail-message-actions";
 
 type MailDetailProps = {
   messageId: string;
   onBack: () => void;
+  /** The message was moved or deleted; the pane should close. */
+  onRemoved: () => void;
 };
 
-export function MailDetail({ messageId, onBack }: MailDetailProps) {
+export function MailDetail({ messageId, onBack, onRemoved }: MailDetailProps) {
   const { t } = useTranslation();
   const { data: message, isPending, isError } = useMailMessage(messageId);
-  const { mutate: setRead, isPending: updating } = useSetMailMessageRead();
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-border/60 border-b px-4 lg:px-8">
         <Button
           variant="ghost"
@@ -36,22 +37,7 @@ export function MailDetail({ messageId, onBack }: MailDetailProps) {
         </Button>
         <span className="hidden lg:block" />
         {message ? (
-          <Button
-            variant="ghost"
-            size="xs"
-            disabled={updating}
-            className="text-muted-foreground"
-            onClick={() => setRead({ id: message.id, isRead: !message.isRead })}
-          >
-            {message.isRead ? (
-              <MailIcon aria-hidden="true" />
-            ) : (
-              <MailOpenIcon aria-hidden="true" />
-            )}
-            {message.isRead
-              ? t("mail:detail.markUnread")
-              : t("mail:detail.markRead")}
-          </Button>
+          <MailMessageActions message={message} onRemoved={onRemoved} />
         ) : null}
       </div>
 

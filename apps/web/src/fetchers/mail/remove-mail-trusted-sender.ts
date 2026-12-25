@@ -1,10 +1,9 @@
 import { client } from "@kaneo/libs";
 import { HttpError } from "@/lib/http-error";
 
-async function setMailMessageRead(id: string, isRead: boolean) {
-  const response = await client.mail.messages[":id"].read.$patch({
+async function removeMailTrustedSender(id: string) {
+  const response = await client.mail["trusted-senders"][":id"].$delete({
     param: { id },
-    json: { isRead },
   });
 
   if (!response.ok) {
@@ -14,4 +13,4 @@ async function setMailMessageRead(id: string, isRead: boolean) {
   return response.json();
 }
 
-export default setMailMessageRead;
+export default removeMailTrustedSender;

@@ -1878,9 +1878,6 @@ export const mailAccountTable = pgTable(
     password: text("password").notNull(),
     enabled: boolean("enabled").default(true).notNull(),
     syncIntervalMinutes: integer("sync_interval_minutes").default(5).notNull(),
-    // IMAP UIDVALIDITY and UIDs are unsigned 32-bit, beyond integer range.
-    uidValidity: bigint("uid_validity", { mode: "number" }),
-    lastSeenUid: bigint("last_seen_uid", { mode: "number" }),
     lastSyncAt: timestamp("last_sync_at", { mode: "date" }),
     lastSyncStatus: text("last_sync_status"),
     lastSyncErrorCode: text("last_sync_error_code"),
@@ -1894,6 +1891,94 @@ export const mailAccountTable = pgTable(
       .notNull(),
   },
   (table) => [index("mail_account_userId_idx").on(table.userId)],
+);
+
+/** Which synced mailbox a message lives in: "inbox" or "trash". */
+export type MailFolderRole = "inbox" | "trash";
+
+/** Sync position of one mailbox of an account. */
+export const mailFolderStateTable = pgTable(
+  "mail_folder_state",
+  {
+    id: text("id")
+      .$defaultFn(() => createId())
+      .primaryKey(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => mailAccountTable.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    role: text("role").$type<MailFolderRole>().notNull(),
+    // The IMAP path; for trash this is the cached result of folder discovery.
+    path: text("path").notNull(),
+    // IMAP UIDVALIDITY and UIDs are unsigned 32-bit, beyond integer range.
+    uidValidity: bigint("uid_validity", { mode: "number" }),
+    lastSeenUid: bigint("last_seen_uid", { mode: "number" }),
+    // CONDSTORE mod-sequences are 63-bit; kept as decimal text.
+    highestModseq: text("highest_modseq"),
+    // Null until the first flag reconcile ran for this mailbox.
+    flagsSyncedAt: timestamp("flags_synced_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" })
+      .default(utcNow)
+      .notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" })
+      .default(utcNow)
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    unique("mail_folder_state_account_role_unique").on(
+      table.accountId,
+      table.role,
+    ),
+  ],
+);
+
+export const mailUserSettingsTable = pgTable("mail_user_settings", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => userTable.id, {
+      onDelete: "cascade",
+      onUpdate: "cascade",
+    }),
+  autoLoadRemoteImages: boolean("auto_load_remote_images")
+    .default(false)
+    .notNull(),
+  syncReadOnOpen: boolean("sync_read_on_open").default(true).notNull(),
+  createdAt: timestamp("created_at", { mode: "date" })
+    .default(utcNow)
+    .notNull(),
+  updatedAt: timestamp("updated_at", { mode: "date" })
+    .default(utcNow)
+    .$onUpdate(() => new Date())
+    .notNull(),
+});
+
+export const mailTrustedSenderTable = pgTable(
+  "mail_trusted_sender",
+  {
+    id: text("id")
+      .$defaultFn(() => createId())
+      .primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => userTable.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    // Always lower-cased.
+    address: text("address").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" })
+      .default(utcNow)
+      .notNull(),
+  },
+  (table) => [
+    unique("mail_trusted_sender_user_address_unique").on(
+      table.userId,
+      table.address,
+    ),
+  ],
 );
 
 export const mailMessageTable = pgTable(
@@ -1914,6 +1999,7 @@ export const mailMessageTable = pgTable(
         onDelete: "cascade",
         onUpdate: "cascade",
       }),
+    folder: text("folder").$type<MailFolderRole>().default("inbox").notNull(),
     uid: bigint("uid", { mode: "number" }).notNull(),
     uidValidity: bigint("uid_validity", { mode: "number" }).notNull(),
     messageId: text("message_id"),
@@ -1936,7 +2022,9 @@ export const mailMessageTable = pgTable(
     textTruncated: boolean("text_truncated").default(false).notNull(),
     oversized: boolean("oversized").default(false).notNull(),
     hasAttachments: boolean("has_attachments").default(false).notNull(),
+    // Mirrors the server's \Seen and \Flagged flags.
     isRead: boolean("is_read").default(false).notNull(),
+    isFlagged: boolean("is_flagged").default(false).notNull(),
     createdAt: timestamp("created_at", { mode: "date" })
       .default(utcNow)
       .notNull(),
@@ -1946,18 +2034,27 @@ export const mailMessageTable = pgTable(
       .notNull(),
   },
   (table) => [
-    unique("mail_message_account_uid_unique").on(
+    unique("mail_message_account_folder_uid_unique").on(
       table.accountId,
+      table.folder,
       table.uidValidity,
       table.uid,
     ),
-    index("mail_message_user_sent_idx").on(table.userId, table.sentAt),
+    index("mail_message_user_folder_sent_idx").on(
+      table.userId,
+      table.folder,
+      table.sentAt,
+    ),
     index("mail_message_account_sent_idx").on(table.accountId, table.sentAt),
     index("mail_message_account_message_id_idx").on(
       table.accountId,
       table.messageId,
     ),
-    index("mail_message_user_read_idx").on(table.userId, table.isRead),
+    index("mail_message_user_folder_read_idx").on(
+      table.userId,
+      table.folder,
+      table.isRead,
+    ),
   ],
 );
 

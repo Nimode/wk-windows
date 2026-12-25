@@ -5351,18 +5351,23 @@
 			"emptyInbox": "No mail yet. New mail appears after the next sync.",
 			"selectPrompt": "Select a message to read it.",
 			"noAccountsTitle": "No mail accounts yet",
-			"noAccountsDescription": "Add a QQ, 163, Gmail, iCloud or other IMAP mailbox to read all your mail here. WK only reads it and never changes or deletes mail on the server.",
+			"noAccountsDescription": "Add QQ, 163, Gmail, iCloud or any other IMAP mailbox to read all your mail in one place. Reading, starring and deleting in WK is synced back to the mailbox.",
 			"addAccount": "Add mail account",
 			"manageAccounts": "Manage accounts",
 			"toastSynced": "Mail synced",
-			"toastSyncFailed": "Mail could not be synced"
+			"toastSyncFailed": "Mail could not be synced",
+			"emptyStarred": "No starred mail. Star a message to find it here.",
+			"emptyTrash": "The trash is empty."
 		},
 		"list": {
 			"label": "Messages",
 			"unread": "Unread",
 			"hasAttachments": "Has attachments",
 			"noSubject": "(No subject)",
-			"unknownSender": "Unknown sender"
+			"unknownSender": "Unknown sender",
+			"selectAll": "Select all",
+			"selectMessage": "Select {{subject}}",
+			"starred": "Starred"
 		},
 		"detail": {
 			"back": "Mail",
@@ -5370,9 +5375,7 @@
 			"to": "To",
 			"cc": "Cc",
 			"date": "Date",
-			"markRead": "Mark as read",
-			"markUnread": "Mark as unread",
-			"showRemoteImages": "Show remote images",
+			"showRemoteImages": "Show images",
 			"remoteImagesBlocked": "Remote images are blocked to protect your privacy.",
 			"attachments": "Attachments",
 			"openAttachment": "Open {{filename}}",
@@ -5383,7 +5386,8 @@
 			"oversized": "This message is too large to download. Read it in your mail provider's app.",
 			"emptyBody": "This message has no text.",
 			"frameTitle": "Message content",
-			"loadError": "The message could not be loaded."
+			"loadError": "The message could not be loaded.",
+			"alwaysShowFrom": "Always show images from {{sender}}"
 		},
 		"errors": {
 			"auth_failed": "The mail server rejected the login. Check that the email address is complete, that the authorization code is the latest one you generated, and that IMAP is turned on in your mailbox's web settings. For a custom server, also check the username. Automatic sync is paused until you change the account or a connection test passes.",
@@ -5396,13 +5400,16 @@
 			"mailbox_unavailable": "The inbox could not be opened.",
 			"message_unavailable": "This message is no longer on the mail server.",
 			"credentials_unreadable": "The saved password could not be read. Enter it again.",
-			"unknown": "Something went wrong while talking to the mail server."
+			"unknown": "Something went wrong while talking to the mail server.",
+			"mailbox_changed": "The mailbox changed on the server. Sync it, then try again.",
+			"trash_unavailable": "This account has no trash folder, so the mail was not deleted.",
+			"command_failed": "The mail server refused the change."
 		},
 		"accounts": {
 			"navLabel": "Mail accounts",
 			"pageTitle": "Mail accounts",
 			"title": "Mail accounts",
-			"subtitle": "Mailboxes WK reads over IMAP. Read-only: mail on the server is never changed or deleted.",
+			"subtitle": "WK reads these mailboxes over IMAP. Reading, starring and deleting in WK is synced back to the server.",
 			"add": "Add account",
 			"empty": "No mail accounts yet",
 			"emptyDescription": "Add an account to see its inbox in Mail.",
@@ -5424,7 +5431,7 @@
 			"deleting": "Deleting…",
 			"dialogAddTitle": "Add mail account",
 			"dialogEditTitle": "Edit mail account",
-			"dialogDescription": "WK connects over IMAP and only reads your inbox. Mail from the last 30 days is fetched first.",
+			"dialogDescription": "WK connects over IMAP and syncs the inbox and trash. The first sync covers the last 30 days.",
 			"provider": "Provider",
 			"providers": {
 				"163": "NetEase 163 Mail",
@@ -5474,6 +5481,76 @@
 			"securityPlain": "STARTTLS or unencrypted",
 			"statusLoginPaused": "Login failed, auto sync paused",
 			"serverReply": "Server reply: {{message}}"
+		},
+		"views": {
+			"label": "Mailboxes",
+			"inbox": "Inbox",
+			"starred": "Starred",
+			"trash": "Trash"
+		},
+		"batch": {
+			"label": "Selected mail",
+			"selected_one": "{{count}} selected",
+			"selected_other": "{{count}} selected",
+			"clear": "Clear selection"
+		},
+		"actions": {
+			"markRead": "Mark as read",
+			"markUnread": "Mark as unread",
+			"star": "Star",
+			"unstar": "Remove star",
+			"delete": "Delete",
+			"restore": "Restore",
+			"deleteForever": "Delete forever",
+			"syncFailed": "Couldn't sync to the mailbox",
+			"partialFailed_one": "{{failed}} of {{total}} messages couldn't be synced to the mailbox",
+			"partialFailed_other": "{{failed}} of {{total}} messages couldn't be synced to the mailbox",
+			"serverReason": "Server said: {{message}}",
+			"done": {
+				"markRead_one": "Marked {{count}} message as read",
+				"markRead_other": "Marked {{count}} messages as read",
+				"markUnread_one": "Marked {{count}} message as unread",
+				"markUnread_other": "Marked {{count}} messages as unread",
+				"star_one": "Starred {{count}} message",
+				"star_other": "Starred {{count}} messages",
+				"unstar_one": "Removed the star from {{count}} message",
+				"unstar_other": "Removed the star from {{count}} messages",
+				"delete_one": "Moved {{count}} message to the trash",
+				"delete_other": "Moved {{count}} messages to the trash",
+				"restore_one": "Restored {{count}} message to the inbox",
+				"restore_other": "Restored {{count}} messages to the inbox",
+				"deleteForever_one": "Deleted {{count}} message forever",
+				"deleteForever_other": "Deleted {{count}} messages forever"
+			}
+		},
+		"trash": {
+			"empty": "Empty trash",
+			"emptying": "Emptying…",
+			"emptyAllTitle": "Empty the trash of every account?",
+			"emptyAccountTitle": "Empty the trash of “{{label}}”?",
+			"emptyDescription": "Every message WK shows in the trash is deleted from the mail server for good. This can't be undone.",
+			"emptied_one": "Deleted {{count}} message forever",
+			"emptied_other": "Deleted {{count}} messages forever",
+			"deleteForeverTitle_one": "Delete {{count}} message forever?",
+			"deleteForeverTitle_other": "Delete {{count}} messages forever?",
+			"deleteForeverDescription": "The mail is deleted from the mail server for good. This can't be undone.",
+			"deleting": "Deleting…"
+		},
+		"preferences": {
+			"title": "Mail preferences",
+			"description": "How WK shows mail and syncs it with your mailboxes.",
+			"loadFailed": "Mail preferences couldn't be loaded.",
+			"saveFailed": "Mail preferences couldn't be saved",
+			"syncReadOnOpen": "Sync read state to the mail server when opening mail",
+			"syncReadOnOpenDescription": "When off, opening a message marks it read in WK only. Mark as read and mark as unread always sync.",
+			"autoLoadRemoteImages": "Always show remote images",
+			"autoLoadRemoteImagesDescription": "Remote images can tell the sender that you opened the mail. When off, images load only for trusted senders or when you ask.",
+			"trustedSenders": "Trusted senders",
+			"noTrustedSenders": "No trusted senders",
+			"noTrustedSendersDescription": "Choose “Always show images from…” in a message to add its sender.",
+			"remove": "Remove",
+			"removeTrustedSender": "Stop trusting {{address}}",
+			"senderTrusted": "Images from {{address}} will always be shown"
 		}
 	}
 }

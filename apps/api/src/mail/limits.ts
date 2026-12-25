@@ -9,6 +9,10 @@ export const MAIL_RAW_MAX_BYTES = 25 * 1024 * 1024;
 export const MAIL_ATTACHMENT_MAX_BYTES = 50 * 1024 * 1024;
 export const MAIL_SNIPPET_LENGTH = 200;
 export const MAIL_SYNC_CONCURRENCY = 3;
+/** Known messages per folder whose flags and presence a sync run re-checks. */
+export const MAIL_RECONCILE_MAX_UIDS = 1000;
+/** Messages one batch action may name. */
+export const MAIL_ACTION_MAX_IDS = 500;
 
 export const MAIL_IMAP_TIMEOUTS = {
   connectionTimeout: 15_000,

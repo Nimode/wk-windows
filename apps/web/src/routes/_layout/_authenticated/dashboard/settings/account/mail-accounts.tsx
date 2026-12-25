@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import PageTitle from "@/components/page-title";
 import { MailAccountsSettings } from "@/components/settings/mail-accounts/mail-accounts-settings";
+import { MailPreferencesSettings } from "@/components/settings/mail-accounts/mail-preferences-settings";
 import { SettingsPage } from "@/components/settings/settings-page";
 
 export const Route = createFileRoute(
@@ -21,6 +22,7 @@ function RouteComponent() {
         description={t("mail:accounts.subtitle")}
       >
         <MailAccountsSettings />
+        <MailPreferencesSettings />
       </SettingsPage>
     </>
   );

@@ -3,18 +3,19 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import WorkspaceLayout from "@/components/common/workspace-layout";
 import PageTitle from "@/components/page-title";
-import { Button } from "@/components/ui/button";
-import useSetMailMessageRead from "@/hooks/mutations/mail/use-set-mail-message-read";
+import useApplyMailAction from "@/hooks/mutations/mail/use-apply-mail-action";
 import useMailAccounts from "@/hooks/queries/mail/use-mail-accounts";
-import useMailMessages from "@/hooks/queries/mail/use-mail-messages";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { cn } from "@/lib/cn";
-import type { MailMessageSummary } from "@/types/mail";
+import type {
+  MailMessageFilters,
+  MailMessageSummary,
+  MailView,
+} from "@/types/mail";
 import { MailDetail } from "./mail-detail";
-import { MailMessageList } from "./mail-message-list";
+import { MailListPane } from "./mail-list-pane";
 import { MailNoAccounts } from "./mail-no-accounts";
 import { MailSyncButton } from "./mail-sync-button";
-import { MailToolbar } from "./mail-toolbar";
 
 export function MailPage() {
   const { t } = useTranslation();
@@ -23,6 +24,7 @@ export function MailPage() {
     () => accountsQuery.data ?? [],
     [accountsQuery.data],
   );
+  const [view, setView] = useState<MailView>("inbox");
   const [accountId, setAccountId] = useState<string>();
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [search, setSearch] = useState("");
@@ -31,27 +33,34 @@ export function MailPage() {
   const activeAccountId = accounts.some((account) => account.id === accountId)
     ? accountId
     : undefined;
-  const filters = useMemo(
-    () => ({ accountId: activeAccountId, unreadOnly, q }),
-    [activeAccountId, unreadOnly, q],
+  const filters = useMemo<MailMessageFilters>(
+    () => ({ view, accountId: activeAccountId, unreadOnly, q }),
+    [view, activeAccountId, unreadOnly, q],
   );
-  const messagesQuery = useMailMessages(filters);
-  const { mutate: setRead } = useSetMailMessageRead();
+  const { mutate: applyAction } = useApplyMailAction();
   const [selectedId, setSelectedId] = useState<string>();
   const [wentBack, setWentBack] = useState(false);
 
-  const messages = useMemo(
-    () => messagesQuery.data?.pages.flatMap((page) => page.items) ?? [],
-    [messagesQuery.data],
-  );
-  const accountLabels = useMemo(
-    () => new Map(accounts.map((account) => [account.id, account.label])),
-    [accounts],
-  );
-
-  const handleSelect = (message: MailMessageSummary) => {
+  const handleOpen = (message: MailMessageSummary) => {
     setSelectedId(message.id);
-    if (!message.isRead) setRead({ id: message.id, isRead: true });
+    if (!message.isRead) {
+      // Whether the server hears about it is the user's sync-on-open choice.
+      applyAction({
+        action: "markRead",
+        ids: [message.id],
+        opened: true,
+        silent: true,
+      });
+    }
+  };
+
+  const handleRemoved = (ids: readonly string[]) => {
+    if (selectedId && ids.includes(selectedId)) setSelectedId(undefined);
+  };
+
+  const handleViewChange = (next: MailView) => {
+    setView(next);
+    setSelectedId(undefined);
   };
 
   const noAccounts = accountsQuery.isSuccess && accounts.length === 0;
@@ -68,64 +77,36 @@ export function MailPage() {
         {noAccounts ? (
           <MailNoAccounts />
         ) : (
-          <div className="flex h-full min-h-0">
+          // Flex sizing (not percentage heights) bounds both panes to the page,
+          // and overflow-hidden keeps a tall mail from scrolling the whole page.
+          <div className="flex h-full min-h-0 overflow-hidden">
             {/* One pane at a time below lg: the list, or the opened message. */}
             <div
               className={cn(
-                "flex w-full shrink-0 flex-col border-border/60 lg:flex lg:w-[26rem] lg:border-r",
+                "flex min-h-0 w-full shrink-0 flex-col overflow-hidden border-border/60 lg:flex lg:w-[26rem] lg:border-r",
                 selectedId && "hidden",
                 wentBack &&
                   "max-lg:transition-[translate,opacity] max-lg:duration-200 max-lg:ease-out max-lg:starting:-translate-x-6 max-lg:starting:opacity-0 motion-reduce:max-lg:starting:translate-x-0",
               )}
             >
-              <MailToolbar
+              <MailListPane
                 accounts={accounts}
-                accountId={activeAccountId}
-                unreadOnly={unreadOnly}
+                accountsPending={accountsQuery.isPending}
+                filters={filters}
                 search={search}
+                selectedId={selectedId}
+                onViewChange={handleViewChange}
                 onAccountChange={setAccountId}
                 onUnreadOnlyChange={setUnreadOnly}
                 onSearchChange={setSearch}
+                onOpen={handleOpen}
+                onRemoved={handleRemoved}
               />
-              <div className="min-h-0 flex-1 overflow-y-auto">
-                {messagesQuery.isPending || accountsQuery.isPending ? (
-                  <p
-                    role="status"
-                    className="p-5 text-muted-foreground text-sm"
-                  >
-                    {t("common:empty.loading")}
-                  </p>
-                ) : messagesQuery.isError && !messagesQuery.data ? (
-                  <div className="flex flex-col items-start gap-3 p-5">
-                    <p role="alert" className="text-muted-foreground text-sm">
-                      {t("mail:page.loadError")}
-                    </p>
-                    <Button
-                      variant="outline"
-                      onClick={() => void messagesQuery.refetch()}
-                    >
-                      {t("common:error.tryAgain")}
-                    </Button>
-                  </div>
-                ) : (
-                  <MailMessageList
-                    messages={messages}
-                    accountLabels={accountLabels}
-                    showAccount={accounts.length > 1 && !activeAccountId}
-                    filtered={Boolean(activeAccountId || unreadOnly || q)}
-                    selectedId={selectedId}
-                    hasMore={messagesQuery.hasNextPage}
-                    loadingMore={messagesQuery.isFetchingNextPage}
-                    onLoadMore={() => void messagesQuery.fetchNextPage()}
-                    onSelect={handleSelect}
-                  />
-                )}
-              </div>
             </div>
             <div
               className={cn(
-                "min-w-0 flex-1 max-lg:transition-[translate,opacity] max-lg:duration-200 max-lg:ease-out max-lg:starting:translate-x-6 max-lg:starting:opacity-0 motion-reduce:max-lg:starting:translate-x-0",
-                !selectedId && "hidden lg:block",
+                "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden max-lg:transition-[translate,opacity] max-lg:duration-200 max-lg:ease-out max-lg:starting:translate-x-6 max-lg:starting:opacity-0 motion-reduce:max-lg:starting:translate-x-0",
+                !selectedId && "hidden lg:flex",
               )}
             >
               {selectedId ? (
@@ -136,9 +117,10 @@ export function MailPage() {
                     setWentBack(true);
                     setSelectedId(undefined);
                   }}
+                  onRemoved={() => setSelectedId(undefined)}
                 />
               ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+                <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
                   <Mail
                     aria-hidden="true"
                     className="size-5 text-muted-foreground/50"

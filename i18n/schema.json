@@ -22203,6 +22203,12 @@
 						},
 						"toastSyncFailed": {
 							"type": "string"
+						},
+						"emptyStarred": {
+							"type": "string"
+						},
+						"emptyTrash": {
+							"type": "string"
 						}
 					},
 					"required": [
@@ -22228,7 +22234,9 @@
 						"addAccount",
 						"manageAccounts",
 						"toastSynced",
-						"toastSyncFailed"
+						"toastSyncFailed",
+						"emptyStarred",
+						"emptyTrash"
 					]
 				},
 				"list": {
@@ -22249,6 +22257,15 @@
 						},
 						"unknownSender": {
 							"type": "string"
+						},
+						"selectAll": {
+							"type": "string"
+						},
+						"selectMessage": {
+							"type": "string"
+						},
+						"starred": {
+							"type": "string"
 						}
 					},
 					"required": [
@@ -22256,7 +22273,10 @@
 						"unread",
 						"hasAttachments",
 						"noSubject",
-						"unknownSender"
+						"unknownSender",
+						"selectAll",
+						"selectMessage",
+						"starred"
 					]
 				},
 				"detail": {
@@ -22276,12 +22296,6 @@
 							"type": "string"
 						},
 						"date": {
-							"type": "string"
-						},
-						"markRead": {
-							"type": "string"
-						},
-						"markUnread": {
 							"type": "string"
 						},
 						"showRemoteImages": {
@@ -22319,6 +22333,9 @@
 						},
 						"loadError": {
 							"type": "string"
+						},
+						"alwaysShowFrom": {
+							"type": "string"
 						}
 					},
 					"required": [
@@ -22327,8 +22344,6 @@
 						"to",
 						"cc",
 						"date",
-						"markRead",
-						"markUnread",
 						"showRemoteImages",
 						"remoteImagesBlocked",
 						"attachments",
@@ -22340,7 +22355,8 @@
 						"oversized",
 						"emptyBody",
 						"frameTitle",
-						"loadError"
+						"loadError",
+						"alwaysShowFrom"
 					]
 				},
 				"errors": {
@@ -22379,6 +22395,15 @@
 						},
 						"unknown": {
 							"type": "string"
+						},
+						"mailbox_changed": {
+							"type": "string"
+						},
+						"trash_unavailable": {
+							"type": "string"
+						},
+						"command_failed": {
+							"type": "string"
 						}
 					},
 					"required": [
@@ -22392,7 +22417,10 @@
 						"mailbox_unavailable",
 						"message_unavailable",
 						"credentials_unreadable",
-						"unknown"
+						"unknown",
+						"mailbox_changed",
+						"trash_unavailable",
+						"command_failed"
 					]
 				},
 				"accounts": {
@@ -22692,9 +22720,402 @@
 						"statusLoginPaused",
 						"serverReply"
 					]
+				},
+				"views": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"label": {
+							"type": "string"
+						},
+						"inbox": {
+							"type": "string"
+						},
+						"starred": {
+							"type": "string"
+						},
+						"trash": {
+							"type": "string"
+						}
+					},
+					"required": ["label", "inbox", "starred", "trash"]
+				},
+				"batch": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"label": {
+							"type": "string"
+						},
+						"selected_one": {
+							"type": "string"
+						},
+						"selected_zero": {
+							"type": "string"
+						},
+						"selected_two": {
+							"type": "string"
+						},
+						"selected_few": {
+							"type": "string"
+						},
+						"selected_many": {
+							"type": "string"
+						},
+						"selected_other": {
+							"type": "string"
+						},
+						"clear": {
+							"type": "string"
+						}
+					},
+					"required": ["label", "clear"]
+				},
+				"actions": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"markRead": {
+							"type": "string"
+						},
+						"markUnread": {
+							"type": "string"
+						},
+						"star": {
+							"type": "string"
+						},
+						"unstar": {
+							"type": "string"
+						},
+						"delete": {
+							"type": "string"
+						},
+						"restore": {
+							"type": "string"
+						},
+						"deleteForever": {
+							"type": "string"
+						},
+						"syncFailed": {
+							"type": "string"
+						},
+						"partialFailed_one": {
+							"type": "string"
+						},
+						"partialFailed_zero": {
+							"type": "string"
+						},
+						"partialFailed_two": {
+							"type": "string"
+						},
+						"partialFailed_few": {
+							"type": "string"
+						},
+						"partialFailed_many": {
+							"type": "string"
+						},
+						"partialFailed_other": {
+							"type": "string"
+						},
+						"serverReason": {
+							"type": "string"
+						},
+						"done": {
+							"type": "object",
+							"additionalProperties": false,
+							"properties": {
+								"markRead_one": {
+									"type": "string"
+								},
+								"markRead_zero": {
+									"type": "string"
+								},
+								"markRead_two": {
+									"type": "string"
+								},
+								"markRead_few": {
+									"type": "string"
+								},
+								"markRead_many": {
+									"type": "string"
+								},
+								"markRead_other": {
+									"type": "string"
+								},
+								"markUnread_one": {
+									"type": "string"
+								},
+								"markUnread_zero": {
+									"type": "string"
+								},
+								"markUnread_two": {
+									"type": "string"
+								},
+								"markUnread_few": {
+									"type": "string"
+								},
+								"markUnread_many": {
+									"type": "string"
+								},
+								"markUnread_other": {
+									"type": "string"
+								},
+								"star_one": {
+									"type": "string"
+								},
+								"star_zero": {
+									"type": "string"
+								},
+								"star_two": {
+									"type": "string"
+								},
+								"star_few": {
+									"type": "string"
+								},
+								"star_many": {
+									"type": "string"
+								},
+								"star_other": {
+									"type": "string"
+								},
+								"unstar_one": {
+									"type": "string"
+								},
+								"unstar_zero": {
+									"type": "string"
+								},
+								"unstar_two": {
+									"type": "string"
+								},
+								"unstar_few": {
+									"type": "string"
+								},
+								"unstar_many": {
+									"type": "string"
+								},
+								"unstar_other": {
+									"type": "string"
+								},
+								"delete_one": {
+									"type": "string"
+								},
+								"delete_zero": {
+									"type": "string"
+								},
+								"delete_two": {
+									"type": "string"
+								},
+								"delete_few": {
+									"type": "string"
+								},
+								"delete_many": {
+									"type": "string"
+								},
+								"delete_other": {
+									"type": "string"
+								},
+								"restore_one": {
+									"type": "string"
+								},
+								"restore_zero": {
+									"type": "string"
+								},
+								"restore_two": {
+									"type": "string"
+								},
+								"restore_few": {
+									"type": "string"
+								},
+								"restore_many": {
+									"type": "string"
+								},
+								"restore_other": {
+									"type": "string"
+								},
+								"deleteForever_one": {
+									"type": "string"
+								},
+								"deleteForever_zero": {
+									"type": "string"
+								},
+								"deleteForever_two": {
+									"type": "string"
+								},
+								"deleteForever_few": {
+									"type": "string"
+								},
+								"deleteForever_many": {
+									"type": "string"
+								},
+								"deleteForever_other": {
+									"type": "string"
+								}
+							},
+							"required": []
+						}
+					},
+					"required": [
+						"markRead",
+						"markUnread",
+						"star",
+						"unstar",
+						"delete",
+						"restore",
+						"deleteForever",
+						"syncFailed",
+						"serverReason",
+						"done"
+					]
+				},
+				"trash": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"empty": {
+							"type": "string"
+						},
+						"emptying": {
+							"type": "string"
+						},
+						"emptyAllTitle": {
+							"type": "string"
+						},
+						"emptyAccountTitle": {
+							"type": "string"
+						},
+						"emptyDescription": {
+							"type": "string"
+						},
+						"emptied_one": {
+							"type": "string"
+						},
+						"emptied_zero": {
+							"type": "string"
+						},
+						"emptied_two": {
+							"type": "string"
+						},
+						"emptied_few": {
+							"type": "string"
+						},
+						"emptied_many": {
+							"type": "string"
+						},
+						"emptied_other": {
+							"type": "string"
+						},
+						"deleteForeverTitle_one": {
+							"type": "string"
+						},
+						"deleteForeverTitle_zero": {
+							"type": "string"
+						},
+						"deleteForeverTitle_two": {
+							"type": "string"
+						},
+						"deleteForeverTitle_few": {
+							"type": "string"
+						},
+						"deleteForeverTitle_many": {
+							"type": "string"
+						},
+						"deleteForeverTitle_other": {
+							"type": "string"
+						},
+						"deleteForeverDescription": {
+							"type": "string"
+						},
+						"deleting": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"empty",
+						"emptying",
+						"emptyAllTitle",
+						"emptyAccountTitle",
+						"emptyDescription",
+						"deleteForeverDescription",
+						"deleting"
+					]
+				},
+				"preferences": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"loadFailed": {
+							"type": "string"
+						},
+						"saveFailed": {
+							"type": "string"
+						},
+						"syncReadOnOpen": {
+							"type": "string"
+						},
+						"syncReadOnOpenDescription": {
+							"type": "string"
+						},
+						"autoLoadRemoteImages": {
+							"type": "string"
+						},
+						"autoLoadRemoteImagesDescription": {
+							"type": "string"
+						},
+						"trustedSenders": {
+							"type": "string"
+						},
+						"noTrustedSenders": {
+							"type": "string"
+						},
+						"noTrustedSendersDescription": {
+							"type": "string"
+						},
+						"remove": {
+							"type": "string"
+						},
+						"removeTrustedSender": {
+							"type": "string"
+						},
+						"senderTrusted": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"title",
+						"description",
+						"loadFailed",
+						"saveFailed",
+						"syncReadOnOpen",
+						"syncReadOnOpenDescription",
+						"autoLoadRemoteImages",
+						"autoLoadRemoteImagesDescription",
+						"trustedSenders",
+						"noTrustedSenders",
+						"noTrustedSendersDescription",
+						"remove",
+						"removeTrustedSender",
+						"senderTrusted"
+					]
 				}
 			},
-			"required": ["page", "list", "detail", "errors", "accounts"]
+			"required": [
+				"page",
+				"list",
+				"detail",
+				"errors",
+				"accounts",
+				"views",
+				"batch",
+				"actions",
+				"trash",
+				"preferences"
+			]
 		}
 	},
 	"required": [

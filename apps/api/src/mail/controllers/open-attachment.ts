@@ -13,6 +13,8 @@ import {
 } from "../../standalone/open-with-system-default";
 import { isStandaloneDesktopMode } from "../../standalone/paths";
 import { prepareOpenedFilePath } from "../../standalone/prepare-opened-file-path";
+import { loadFolderStates } from "../folder-state";
+import { INBOX_PATH } from "../folders";
 import { withImapClient } from "../imap/create-imap-client";
 import { describeImapError } from "../imap/describe-imap-error";
 import { isExecutableFilename } from "../is-executable-filename";
@@ -21,7 +23,12 @@ import { resolveLoginUsername } from "../login-credentials";
 import { decryptMailPassword } from "../password-crypto";
 import { findOwnedAccount } from "./find-owned-account";
 
-type AttachmentLocation = { uid: number; uidValidity: number; partId: string };
+type AttachmentLocation = {
+  path: string;
+  uid: number;
+  uidValidity: number;
+  partId: string;
+};
 
 function messageUnavailable() {
   return new ApiError(409, {
@@ -42,7 +49,7 @@ async function downloadPart(
   location: AttachmentLocation,
   target: string,
 ) {
-  const lock = await client.getMailboxLock("INBOX", { readOnly: true });
+  const lock = await client.getMailboxLock(location.path, { readOnly: true });
   try {
     // UIDs from an older UIDVALIDITY may point at a different message now.
     if (
@@ -89,6 +96,7 @@ export async function openMailAttachment(
       size: mailAttachmentTable.size,
       partId: mailAttachmentTable.partId,
       accountId: mailMessageTable.accountId,
+      folder: mailMessageTable.folder,
       uid: mailMessageTable.uid,
       uidValidity: mailMessageTable.uidValidity,
     })
@@ -117,6 +125,13 @@ export async function openMailAttachment(
   }
 
   const account = await findOwnedAccount(userId, row.accountId);
+  const path =
+    row.folder === "inbox"
+      ? INBOX_PATH
+      : (await loadFolderStates([account.id])).find(
+          (state) => state.role === row.folder,
+        )?.path;
+  if (!path) throw messageUnavailable();
   const target = await prepareOpenedFilePath(
     `mail-${row.id.slice(0, 12)}`,
     row.filename,
@@ -133,7 +148,7 @@ export async function openMailAttachment(
         username: resolveLoginUsername(account),
         password,
       },
-      (client) => downloadPart(client, row, target),
+      (client) => downloadPart(client, { ...row, path }, target),
     );
   } catch (cause) {
     await fs.rm(target, { force: true });

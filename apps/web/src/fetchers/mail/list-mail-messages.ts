@@ -7,6 +7,7 @@ export const MAIL_PAGE_SIZE = 50;
 async function listMailMessages(filters: MailMessageFilters, offset: number) {
   const response = await client.mail.messages.$get({
     query: {
+      view: filters.view,
       accountId: filters.accountId,
       unread: filters.unreadOnly ? "true" : undefined,
       q: filters.q.trim() || undefined,

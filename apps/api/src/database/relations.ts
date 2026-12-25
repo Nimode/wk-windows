@@ -15,7 +15,10 @@ import {
   labelTable,
   mailAccountTable,
   mailAttachmentTable,
+  mailFolderStateTable,
   mailMessageTable,
+  mailTrustedSenderTable,
+  mailUserSettingsTable,
   notificationTable,
   projectTable,
   sessionTable,
@@ -431,6 +434,37 @@ export const mailAccountTableRelations = relations(
       references: [userTable.id],
     }),
     messages: many(mailMessageTable),
+    folderStates: many(mailFolderStateTable),
+  }),
+);
+
+export const mailFolderStateTableRelations = relations(
+  mailFolderStateTable,
+  ({ one }) => ({
+    account: one(mailAccountTable, {
+      fields: [mailFolderStateTable.accountId],
+      references: [mailAccountTable.id],
+    }),
+  }),
+);
+
+export const mailUserSettingsTableRelations = relations(
+  mailUserSettingsTable,
+  ({ one }) => ({
+    user: one(userTable, {
+      fields: [mailUserSettingsTable.userId],
+      references: [userTable.id],
+    }),
+  }),
+);
+
+export const mailTrustedSenderTableRelations = relations(
+  mailTrustedSenderTable,
+  ({ one }) => ({
+    user: one(userTable, {
+      fields: [mailTrustedSenderTable.userId],
+      references: [userTable.id],
+    }),
   }),
 );
 
