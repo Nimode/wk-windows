@@ -57,8 +57,12 @@ export function createMailAccountFormState(
     host: account.host,
     port: String(account.port),
     secure: account.secure,
-    // Shown empty when it is just the address, which is what empty means.
-    username: account.username === account.email ? "" : account.username,
+    // Only custom servers have their own login name; presets always use the
+    // address. Shown empty when it is just the address.
+    username:
+      account.provider === "custom" && account.username !== account.email
+        ? account.username
+        : "",
     password: "",
     enabled: account.enabled,
     syncIntervalMinutes: isMailSyncInterval(account.syncIntervalMinutes)
@@ -77,6 +81,7 @@ export function applyProvider(
   return {
     ...state,
     provider,
+    username: "",
     host: server.host,
     port: String(server.port),
     secure: server.secure,
@@ -134,12 +139,15 @@ export function canSubmitMailAccount(
 
 function connection(state: MailAccountFormState) {
   const email = state.email.trim();
+  const custom = state.provider === "custom";
   return {
     email,
+    provider: state.provider,
     host: state.host.trim(),
     port: parsePort(state.port) ?? CUSTOM_DEFAULT_PORTS.secure,
     secure: state.secure,
-    username: state.username.trim() || email,
+    // Presets log in with the address; a stray username must not break that.
+    username: (custom && state.username.trim()) || email,
   };
 }
 
@@ -150,7 +158,6 @@ export function toCreateMailAccountRequest(
   return {
     ...base,
     label: state.label.trim() || base.email,
-    provider: state.provider,
     password: state.password,
     enabled: state.enabled,
     syncIntervalMinutes: state.syncIntervalMinutes,
@@ -164,7 +171,6 @@ export function toUpdateMailAccountRequest(
   return {
     ...base,
     label: state.label.trim() || base.email,
-    provider: state.provider,
     // Omitted means "keep the saved password".
     ...(state.password ? { password: state.password } : {}),
     enabled: state.enabled,

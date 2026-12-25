@@ -17,6 +17,7 @@ import { withImapClient } from "../imap/create-imap-client";
 import { describeImapError } from "../imap/describe-imap-error";
 import { isExecutableFilename } from "../is-executable-filename";
 import { MAIL_ATTACHMENT_MAX_BYTES } from "../limits";
+import { resolveLoginUsername } from "../login-credentials";
 import { decryptMailPassword } from "../password-crypto";
 import { findOwnedAccount } from "./find-owned-account";
 
@@ -129,7 +130,7 @@ export async function openMailAttachment(
         host: account.host,
         port: account.port,
         secure: account.secure,
-        username: account.username,
+        username: resolveLoginUsername(account),
         password,
       },
       (client) => downloadPart(client, row, target),

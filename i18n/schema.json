@@ -22604,6 +22604,27 @@
 						},
 						"toastDeleteFailed": {
 							"type": "string"
+						},
+						"presetServer": {
+							"type": "string"
+						},
+						"presetLogin": {
+							"type": "string"
+						},
+						"useCustomServer": {
+							"type": "string"
+						},
+						"securityTls": {
+							"type": "string"
+						},
+						"securityPlain": {
+							"type": "string"
+						},
+						"statusLoginPaused": {
+							"type": "string"
+						},
+						"serverReply": {
+							"type": "string"
 						}
 					},
 					"required": [
@@ -22662,7 +22683,14 @@
 						"toastPaused",
 						"toastResumed",
 						"toastSaveFailed",
-						"toastDeleteFailed"
+						"toastDeleteFailed",
+						"presetServer",
+						"presetLogin",
+						"useCustomServer",
+						"securityTls",
+						"securityPlain",
+						"statusLoginPaused",
+						"serverReply"
 					]
 				}
 			},

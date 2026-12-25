@@ -18,6 +18,7 @@ async function runDueSyncs(): Promise<{ degraded: boolean }> {
     enabled: boolean;
     lastSyncAt: Date | null;
     syncIntervalMinutes: number;
+    lastSyncErrorCode: string | null;
   }>;
   try {
     accounts = await db
@@ -26,6 +27,7 @@ async function runDueSyncs(): Promise<{ degraded: boolean }> {
         enabled: mailAccountTable.enabled,
         lastSyncAt: mailAccountTable.lastSyncAt,
         syncIntervalMinutes: mailAccountTable.syncIntervalMinutes,
+        lastSyncErrorCode: mailAccountTable.lastSyncErrorCode,
       })
       .from(mailAccountTable)
       .where(eq(mailAccountTable.enabled, true));

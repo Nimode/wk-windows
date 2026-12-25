@@ -165,9 +165,60 @@ describe("mail accounts", () => {
     let [row] = await state.db.select().from(mailAccountTable);
     expect(row).toMatchObject({ uidValidity: 5, lastSeenUid: 40 });
 
-    await updateMailAccount(ALICE, account.id, { username: "other@qq.com" });
+    await updateMailAccount(ALICE, account.id, { host: "imap.other.example" });
     [row] = await state.db.select().from(mailAccountTable);
     expect(row).toMatchObject({ uidValidity: null, lastSeenUid: null });
+  });
+
+  it("logs preset accounts in with the address, whatever username is sent", async () => {
+    const account = await createMailAccount(ALICE, {
+      ...accountInput,
+      username: "123456",
+      password: " auth code\n",
+    });
+    expect(account.username).toBe("alice@qq.com");
+
+    await updateMailAccount(ALICE, account.id, { username: "nickname" });
+    let [row] = await state.db.select().from(mailAccountTable);
+    expect(row?.username).toBe("alice@qq.com");
+
+    await updateMailAccount(ALICE, account.id, {
+      provider: "custom",
+      username: "corp-login",
+    });
+    [row] = await state.db.select().from(mailAccountTable);
+    expect(row?.username).toBe("corp-login");
+  });
+
+  it("repairs a preset account saved with a stray username on its next edit", async () => {
+    const account = await createMailAccount(ALICE, accountInput);
+    await state.db
+      .update(mailAccountTable)
+      .set({ username: "123456" })
+      .where(eq(mailAccountTable.id, account.id));
+
+    await updateMailAccount(ALICE, account.id, { label: "Fixed" });
+    const [row] = await state.db.select().from(mailAccountTable);
+    expect(row?.username).toBe("alice@qq.com");
+  });
+
+  it("lifts the rejected-login pause when the password changes", async () => {
+    const account = await createMailAccount(ALICE, accountInput);
+    await state.db
+      .update(mailAccountTable)
+      .set({ lastSyncStatus: "error", lastSyncErrorCode: "auth_failed" })
+      .where(eq(mailAccountTable.id, account.id));
+
+    await updateMailAccount(ALICE, account.id, { label: "Still broken" });
+    let [row] = await state.db.select().from(mailAccountTable);
+    expect(row?.lastSyncErrorCode).toBe("auth_failed");
+
+    await updateMailAccount(ALICE, account.id, { password: "new-code" });
+    [row] = await state.db.select().from(mailAccountTable);
+    expect(row).toMatchObject({
+      lastSyncStatus: null,
+      lastSyncErrorCode: null,
+    });
   });
 
   it("hides one user's accounts from another", async () => {
@@ -182,6 +233,7 @@ describe("mail accounts", () => {
       testMailConnection(BOB, {
         accountId: account.id,
         email: "alice@qq.com",
+        provider: "qq",
         host: "imap.qq.com",
         port: 993,
         secure: true,

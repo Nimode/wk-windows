@@ -5386,7 +5386,7 @@
       "loadError": "邮件加载失败。"
     },
     "errors": {
-      "auth_failed": "登录失败，请检查邮箱地址和密码（或授权码）。",
+      "auth_failed": "邮件服务器拒绝了登录。请检查：邮箱地址是否完整；授权码是否为最新生成的；邮箱网页版设置中是否已开启 IMAP 服务。使用自定义服务器时，还请检查用户名。已暂停自动收取，修改账户或测试连接成功后会自动恢复。",
       "unsafe_login": "服务器以“不安全登录”拒绝了连接。请在邮箱网页版设置中开启 IMAP 服务，并使用授权码登录。",
       "timeout": "邮件服务器响应超时。",
       "host_not_found": "找不到该服务器地址。",
@@ -5447,7 +5447,7 @@
       "port": "端口",
       "tls": "使用 TLS",
       "username": "用户名",
-      "usernameHint": "留空则使用邮箱地址。",
+      "usernameHint": "通常就是完整的邮箱地址，留空即可。只有服务器要求使用不同的登录名时才需要填写。",
       "password": "密码",
       "passwordAuthCode": "授权码",
       "passwordAppPassword": "应用专用密码",
@@ -5466,7 +5466,14 @@
       "toastPaused": "已暂停后台同步",
       "toastResumed": "已恢复后台同步",
       "toastSaveFailed": "邮箱账户保存失败",
-      "toastDeleteFailed": "邮箱账户删除失败"
+      "toastDeleteFailed": "邮箱账户删除失败",
+      "presetServer": "服务器：{{host}}:{{port}}（{{security}}）",
+      "presetLogin": "使用邮箱地址登录，无需填写用户名。",
+      "useCustomServer": "改用自定义服务器设置",
+      "securityTls": "SSL/TLS",
+      "securityPlain": "STARTTLS 或不加密",
+      "statusLoginPaused": "登录失败，已暂停自动收取",
+      "serverReply": "服务器返回：{{message}}"
     }
   }
 }

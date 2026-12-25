@@ -13,6 +13,7 @@ import {
   MAIL_RAW_MAX_BYTES,
   MAIL_SYNC_RUN_BUDGET_MS,
 } from "../limits";
+import { resolveLoginUsername } from "../login-credentials";
 import { decryptMailPassword } from "../password-crypto";
 import { parseFetchedMessage } from "./parse-message";
 import {
@@ -198,7 +199,7 @@ async function runSync(accountId: string): Promise<SyncOutcome> {
         host: account.host,
         port: account.port,
         secure: account.secure,
-        username: account.username,
+        username: resolveLoginUsername(account),
         password,
       },
       (client) => syncInbox(client, account, progress, Date.now()),

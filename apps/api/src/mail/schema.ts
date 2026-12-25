@@ -26,7 +26,8 @@ const secure = z.boolean().openapi({
 });
 
 const username = z.string().trim().max(254).openapi({
-  description: "Login name. Empty or omitted means the email address.",
+  description:
+    "Login name for custom servers. Empty or omitted means the email address. Preset providers always log in with the email address and ignore this field.",
 });
 
 const syncIntervalMinutes = z.literal([...MAIL_SYNC_INTERVALS]).openapi({
@@ -77,6 +78,10 @@ export const testMailConnectionBody = z.object({
       "An existing account whose stored password is used when `password` is empty.",
   }),
   email: z.email().max(254),
+  provider: mailProviderSchema.default("custom").openapi({
+    description:
+      "Preset the settings come from; decides the login name and how the password is cleaned up.",
+  }),
   host,
   port,
   secure,

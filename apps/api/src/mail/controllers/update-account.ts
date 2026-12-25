@@ -2,6 +2,10 @@ import { and, eq } from "drizzle-orm";
 import type { z } from "../../openapi";
 import db from "../../database";
 import { mailAccountTable } from "../../database/schema";
+import {
+  normalizeMailPassword,
+  resolveLoginUsername,
+} from "../login-credentials";
 import { encryptMailPassword } from "../password-crypto";
 import type { updateMailAccountBody } from "../schema";
 import { serializeMailAccount } from "../serialize-account";
@@ -16,6 +20,7 @@ export async function updateMailAccount(
 ) {
   const current = await findOwnedAccount(userId, accountId);
   const email = body.email ?? current.email;
+  const provider = body.provider ?? current.provider;
   const patch: MailAccountPatch = {
     label: body.label,
     email: body.email,
@@ -26,20 +31,35 @@ export async function updateMailAccount(
     enabled: body.enabled,
     syncIntervalMinutes: body.syncIntervalMinutes,
   };
-  if (body.username !== undefined) patch.username = body.username || email;
+  const username = resolveLoginUsername({
+    provider,
+    email,
+    username: body.username ?? current.username,
+  });
+  if (username !== current.username) patch.username = username;
   // An empty password keeps the stored one.
-  if (body.password) patch.password = encryptMailPassword(body.password);
+  const password = body.password
+    ? normalizeMailPassword(provider, body.password)
+    : "";
+  if (password) patch.password = encryptMailPassword(password);
 
   // Another server or login is another mailbox: start over with its window.
   const mailboxChanged =
     (patch.host !== undefined && patch.host !== current.host) ||
     (patch.port !== undefined && patch.port !== current.port) ||
-    (patch.username !== undefined && patch.username !== current.username);
+    patch.username !== undefined;
   if (mailboxChanged) {
     patch.uidValidity = null;
     patch.lastSeenUid = null;
   }
-  if (mailboxChanged || patch.password) {
+  // Any change that could fix a failing login clears the error, which also
+  // lifts the pause on automatic syncs after a rejected login.
+  const connectionChanged =
+    mailboxChanged ||
+    Boolean(patch.password) ||
+    (patch.secure !== undefined && patch.secure !== current.secure) ||
+    (patch.enabled === true && !current.enabled);
+  if (connectionChanged) {
     patch.lastSyncStatus = null;
     patch.lastSyncErrorCode = null;
     patch.lastSyncError = null;

@@ -1,6 +1,10 @@
 import type { z } from "../../openapi";
 import db from "../../database";
 import { mailAccountTable } from "../../database/schema";
+import {
+  normalizeMailPassword,
+  resolveLoginUsername,
+} from "../login-credentials";
 import { encryptMailPassword } from "../password-crypto";
 import type { createMailAccountBody } from "../schema";
 import { serializeMailAccount } from "../serialize-account";
@@ -19,8 +23,10 @@ export async function createMailAccount(
       host: body.host,
       port: body.port,
       secure: body.secure,
-      username: body.username || body.email,
-      password: encryptMailPassword(body.password),
+      username: resolveLoginUsername(body),
+      password: encryptMailPassword(
+        normalizeMailPassword(body.provider, body.password),
+      ),
       enabled: body.enabled,
       syncIntervalMinutes: body.syncIntervalMinutes,
     })

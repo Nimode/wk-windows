@@ -5386,7 +5386,7 @@
 			"loadError": "The message could not be loaded."
 		},
 		"errors": {
-			"auth_failed": "Login failed. Check the email address and the password or authorization code.",
+			"auth_failed": "The mail server rejected the login. Check that the email address is complete, that the authorization code is the latest one you generated, and that IMAP is turned on in your mailbox's web settings. For a custom server, also check the username. Automatic sync is paused until you change the account or a connection test passes.",
 			"unsafe_login": "The server rejected the login as unsafe. Turn on IMAP in your mailbox's web settings and use an authorization code.",
 			"timeout": "The mail server did not respond in time.",
 			"host_not_found": "The server address could not be found.",
@@ -5447,7 +5447,7 @@
 			"port": "Port",
 			"tls": "Use TLS",
 			"username": "Username",
-			"usernameHint": "Leave empty to use the email address.",
+			"usernameHint": "Usually your full email address, so leave it empty. Only fill it in if your server requires a different login name.",
 			"password": "Password",
 			"passwordAuthCode": "Authorization code",
 			"passwordAppPassword": "App password",
@@ -5466,7 +5466,14 @@
 			"toastPaused": "Background sync paused",
 			"toastResumed": "Background sync resumed",
 			"toastSaveFailed": "The mail account could not be saved",
-			"toastDeleteFailed": "The mail account could not be deleted"
+			"toastDeleteFailed": "The mail account could not be deleted",
+			"presetServer": "Server: {{host}}:{{port}} ({{security}})",
+			"presetLogin": "Signs in with your email address. No username needed.",
+			"useCustomServer": "Use custom server settings",
+			"securityTls": "SSL/TLS",
+			"securityPlain": "STARTTLS or unencrypted",
+			"statusLoginPaused": "Login failed, auto sync paused",
+			"serverReply": "Server reply: {{message}}"
 		}
 	}
 }

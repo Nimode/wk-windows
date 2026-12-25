@@ -40,6 +40,13 @@ export function MailAccountRow({ account, onEdit }: MailAccountRowProps) {
     account.lastSyncStatus === "error" ? (
       <span className="text-destructive-foreground">
         {t(mailErrorKey(account.lastSyncErrorCode))}
+        {account.lastSyncError ? (
+          <span className="block break-words text-muted-foreground">
+            {t("mail:accounts.serverReply", {
+              message: account.lastSyncError,
+            })}
+          </span>
+        ) : null}
       </span>
     ) : account.lastSyncAt ? (
       <span title={formatDateTime(account.lastSyncAt)}>

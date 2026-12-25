@@ -135,3 +135,33 @@ describe("mail account form state", () => {
     ).not.toHaveProperty("accountId");
   });
 });
+
+describe("preset login names", () => {
+  it("never sends a username typed for a preset", () => {
+    const state = {
+      ...createMailAccountFormState(),
+      email: "me@qq.com",
+      username: "123456",
+      password: "code",
+    };
+    expect(toCreateMailAccountRequest(state).username).toBe("me@qq.com");
+    expect(toTestMailConnectionRequest(state).username).toBe("me@qq.com");
+    expect(toTestMailConnectionRequest(state).provider).toBe("qq");
+  });
+
+  it("keeps a custom server's username and clears it when picking a preset", () => {
+    const custom = {
+      ...applyProvider(createMailAccountFormState(), "custom"),
+      email: "me@corp.example",
+      username: "corp-login",
+    };
+    expect(toCreateMailAccountRequest(custom).username).toBe("corp-login");
+    expect(applyProvider(custom, "163").username).toBe("");
+  });
+
+  it("does not show a stored preset username when editing", () => {
+    expect(
+      createMailAccountFormState({ ...account, username: "123456" }).username,
+    ).toBe("");
+  });
+});

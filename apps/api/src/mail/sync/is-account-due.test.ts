@@ -44,4 +44,35 @@ describe("isAccountDue", () => {
       ),
     ).toBe(false);
   });
+  it.each(["auth_failed", "unsafe_login", "credentials_unreadable"])(
+    "stops automatic syncs after a rejected login (%s)",
+    (lastSyncErrorCode) => {
+      expect(
+        isAccountDue(
+          {
+            enabled: true,
+            lastSyncAt: minutesAgo(600),
+            syncIntervalMinutes: 5,
+            lastSyncErrorCode,
+          },
+          now,
+          true,
+        ),
+      ).toBe(false);
+    },
+  );
+
+  it("keeps retrying network failures on the interval", () => {
+    expect(
+      isAccountDue(
+        {
+          enabled: true,
+          lastSyncAt: minutesAgo(5),
+          syncIntervalMinutes: 5,
+          lastSyncErrorCode: "timeout",
+        },
+        now,
+      ),
+    ).toBe(true);
+  });
 });

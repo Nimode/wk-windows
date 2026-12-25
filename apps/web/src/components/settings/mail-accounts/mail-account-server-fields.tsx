@@ -1,13 +1,6 @@
-import { useId } from "react";
-import { useTranslation } from "react-i18next";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { MailAccountField } from "./mail-account-field";
-import {
-  applySecure,
-  type MailAccountFormState,
-} from "./mail-account-form-state";
+import { MailAccountCustomServer } from "./mail-account-custom-server";
+import type { MailAccountFormState } from "./mail-account-form-state";
+import { MailAccountPresetServer } from "./mail-account-preset-server";
 
 type MailAccountServerFieldsProps = {
   state: MailAccountFormState;
@@ -15,71 +8,28 @@ type MailAccountServerFieldsProps = {
   onChange: (state: MailAccountFormState) => void;
 };
 
+// Presets need nothing beyond the address and the code, so their server
+// settings are shown read-only. A login name can only be entered for a custom
+// server, where it is actually needed.
 export function MailAccountServerFields({
   state,
   disabled,
   onChange,
 }: MailAccountServerFieldsProps) {
-  const { t } = useTranslation();
-  const hostId = useId();
-  const portId = useId();
-  const tlsId = useId();
-  const usernameId = useId();
-
+  if (state.provider !== "custom") {
+    return (
+      <MailAccountPresetServer
+        state={state}
+        disabled={disabled}
+        onCustomize={() => onChange({ ...state, provider: "custom" })}
+      />
+    );
+  }
   return (
-    <div className="grid gap-3 sm:grid-cols-[1fr_6rem]">
-      <MailAccountField id={hostId} label={t("mail:accounts.host")}>
-        <Input
-          id={hostId}
-          size="sm"
-          autoComplete="off"
-          spellCheck={false}
-          disabled={disabled}
-          value={state.host}
-          onChange={(event) => onChange({ ...state, host: event.target.value })}
-        />
-      </MailAccountField>
-      <MailAccountField id={portId} label={t("mail:accounts.port")}>
-        <Input
-          id={portId}
-          size="sm"
-          inputMode="numeric"
-          autoComplete="off"
-          disabled={disabled}
-          value={state.port}
-          onChange={(event) =>
-            onChange({ ...state, port: event.target.value.replace(/\D/g, "") })
-          }
-        />
-      </MailAccountField>
-      <MailAccountField
-        id={usernameId}
-        label={t("mail:accounts.username")}
-        hint={t("mail:accounts.usernameHint")}
-      >
-        <Input
-          id={usernameId}
-          size="sm"
-          autoComplete="off"
-          spellCheck={false}
-          disabled={disabled}
-          placeholder={state.email}
-          aria-describedby={`${usernameId}-hint`}
-          value={state.username}
-          onChange={(event) =>
-            onChange({ ...state, username: event.target.value })
-          }
-        />
-      </MailAccountField>
-      <div className="flex items-center gap-2 pt-6 sm:pt-6">
-        <Switch
-          id={tlsId}
-          checked={state.secure}
-          disabled={disabled}
-          onCheckedChange={(secure) => onChange(applySecure(state, secure))}
-        />
-        <Label htmlFor={tlsId}>{t("mail:accounts.tls")}</Label>
-      </div>
-    </div>
+    <MailAccountCustomServer
+      state={state}
+      disabled={disabled}
+      onChange={onChange}
+    />
   );
 }
