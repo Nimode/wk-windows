@@ -2128,3 +2128,85 @@ export const quickNoteTable = pgTable(
     index("quick_note_source_mail_idx").on(table.sourceMailMessageId),
   ],
 );
+
+// Password vault. The server only ever stores what the web client encrypted:
+// the master password, the vault key and every secret stay on the client.
+export const vaultUserKeyTable = pgTable("vault_user_key", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => userTable.id, {
+      onDelete: "cascade",
+      onUpdate: "cascade",
+    }),
+  kdf: text("kdf").notNull(),
+  iterations: integer("iterations").notNull(),
+  salt: text("salt").notNull(),
+  wrappedKeyPassword: text("wrapped_key_password").notNull(),
+  wrappedKeyRecovery: text("wrapped_key_recovery").notNull(),
+  keyCheck: text("key_check").notNull(),
+  createdAt: timestamp("created_at", { mode: "date" })
+    .default(utcNow)
+    .notNull(),
+  updatedAt: timestamp("updated_at", { mode: "date" })
+    .default(utcNow)
+    .$onUpdate(() => new Date())
+    .notNull(),
+});
+
+// Entries sit in a workspace but only their creator can see them: the secret
+// is encrypted with that user's vault key.
+export const vaultEntryTable = pgTable(
+  "vault_entry",
+  {
+    id: text("id")
+      .$defaultFn(() => createId())
+      .primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaceTable.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    createdBy: text("created_by")
+      .notNull()
+      .references(() => userTable.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    projectId: text("project_id").references(() => projectTable.id, {
+      onDelete: "set null",
+      onUpdate: "cascade",
+    }),
+    name: text("name").notNull(),
+    category: text("category").default("other").notNull(),
+    username: text("username").default("").notNull(),
+    url: text("url"),
+    tags: text("tags")
+      .array()
+      .default(sql`'{}'::text[]`)
+      .notNull(),
+    autoTypeSubmit: boolean("auto_type_submit").default(false).notNull(),
+    secret: text("secret").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" })
+      .default(utcNow)
+      .notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" })
+      .default(utcNow)
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("vault_entry_owner_workspace_name_idx").on(
+      table.createdBy,
+      table.workspaceId,
+      sql`lower(${table.name})`,
+    ),
+    index("vault_entry_owner_workspace_username_idx").on(
+      table.createdBy,
+      table.workspaceId,
+      sql`lower(${table.username})`,
+    ),
+    index("vault_entry_project_idx").on(table.projectId),
+    index("vault_entry_workspace_idx").on(table.workspaceId),
+  ],
+);

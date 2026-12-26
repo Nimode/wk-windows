@@ -603,6 +603,13 @@
       "when": 1798177599107,
       "tag": "0085_quick_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1798190472001,
+      "tag": "0086_vault",
+      "breakpoints": true
     }
   ]
 }

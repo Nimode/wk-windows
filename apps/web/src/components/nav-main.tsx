@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { CircleCheck, House, NotebookPen } from "lucide-react";
+import { CircleCheck, House, KeyRound, NotebookPen } from "lucide-react";
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { NavCountBadge } from "@/components/nav-count-badge";
@@ -41,6 +41,11 @@ export function NavMain() {
       title: t("navigation:sidebar.quickNotes"),
       icon: NotebookPen,
       url: `${homeUrl}/quick-notes`,
+    },
+    {
+      title: t("navigation:sidebar.assets"),
+      icon: KeyRound,
+      url: `${homeUrl}/assets`,
     },
   ];
   const itemsAfterMail: NavItem[] = [

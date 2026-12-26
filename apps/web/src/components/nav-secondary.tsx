@@ -8,6 +8,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { lockVault } from "@/components/vault/session/vault-session";
 import { authClient } from "@/lib/auth-client";
 
 export function NavSecondary() {
@@ -19,6 +20,8 @@ export function NavSecondary() {
   const handleLockWorkspace = async () => {
     if (isLocking) return;
     setIsLocking(true);
+    // The vault key is dropped before anything else, even if sign-out fails.
+    lockVault();
     try {
       await authClient.signOut();
       queryClient.clear();

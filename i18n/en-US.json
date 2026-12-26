@@ -2971,6 +2971,7 @@
 			"backToBoard": "Back to board",
 			"home": "Home",
 			"quickNotes": "Quick notes",
+			"assets": "Assets",
 			"mail": "Mail",
 			"mailExpand": "Show mailboxes",
 			"mailCollapse": "Hide mailboxes",
@@ -5626,6 +5627,199 @@
 			"openTask": "Open task",
 			"savedFromMail": "Saved to quick notes",
 			"openQuickNotes": "Open quick notes"
+		}
+	},
+	"vault": {
+		"title": "Assets",
+		"loadError": "Couldn't load the vault.",
+		"tabs": {
+			"label": "Asset types",
+			"credentials": "Accounts & passwords"
+		},
+		"status": {
+			"locked": "Locked",
+			"unlocked": "Unlocked",
+			"lockNow": "Lock now"
+		},
+		"password": {
+			"show": "Show password",
+			"hide": "Hide password"
+		},
+		"fields": {
+			"masterPassword": "Master password",
+			"currentPassword": "Current master password",
+			"newPassword": "New master password",
+			"confirmPassword": "Confirm master password",
+			"tooShort": "Use at least {{min}} characters.",
+			"mismatch": "The passwords don't match."
+		},
+		"strength": {
+			"label": "Password strength",
+			"veryWeak": "Very weak",
+			"weak": "Weak",
+			"fair": "Fair",
+			"strong": "Strong",
+			"veryStrong": "Very strong"
+		},
+		"setup": {
+			"title": "Set up the password vault",
+			"description": "Passwords are encrypted on this device with your master password before they are saved. WK never stores or sends the master password.",
+			"warning": "If you lose both the master password and the recovery code, the saved passwords cannot be recovered by anyone.",
+			"submit": "Create vault",
+			"pending": "Encrypting…",
+			"failed": "Couldn't create the vault."
+		},
+		"recovery": {
+			"title": "Save your recovery code",
+			"description": "With this code you can set a new master password if you forget it. It is shown only once; keep it somewhere safe outside WK.",
+			"codeLabel": "Recovery code",
+			"copy": "Copy recovery code",
+			"copied": "Recovery code copied",
+			"confirm": "I've stored it safely",
+			"continue": "Continue"
+		},
+		"unlock": {
+			"title": "The vault is locked",
+			"description": "Enter your master password to see and use your passwords.",
+			"submit": "Unlock",
+			"pending": "Unlocking…",
+			"wrong": "Wrong master password.",
+			"failed": "Couldn't unlock the vault."
+		},
+		"reset": {
+			"title": "Reset the master password",
+			"description": "Enter your recovery code and choose a new master password. Your saved passwords stay as they are.",
+			"code": "Recovery code",
+			"incomplete": "Enter all 24 characters of the recovery code.",
+			"wrong": "The recovery code is not correct.",
+			"failed": "Couldn't reset the master password.",
+			"submit": "Set new master password",
+			"pending": "Saving…",
+			"done": "Master password changed"
+		},
+		"change": {
+			"submit": "Change master password",
+			"pending": "Saving…",
+			"done": "Master password changed",
+			"failed": "Couldn't change the master password."
+		},
+		"newCode": {
+			"description": "Enter your master password to create a new recovery code. The old code stops working once you confirm you saved the new one.",
+			"submit": "Create new code",
+			"pending": "Creating…",
+			"done": "New recovery code saved; the old one no longer works",
+			"failed": "Couldn't create a new recovery code."
+		},
+		"settings": {
+			"title": "Vault settings",
+			"changePassword": "Change master password",
+			"resetWithRecovery": "Reset master password with recovery code",
+			"newRecoveryCode": "Create a new recovery code",
+			"security": "Passwords and notes are encrypted on this device (AES-256-GCM, key derived with PBKDF2-SHA-256). The server only stores ciphertext; names, usernames, URLs and tags are stored in plaintext so you can search them.",
+			"autoLock": "The vault locks after 5 minutes without activity, when the window is hidden or minimized, when the page reloads, and when you lock the screen.",
+			"autoType": "Desktop app: press Ctrl+Alt+K in a login window, pick an entry and confirm; WK types the username, Tab and the password into that window. If another program already uses Ctrl+Alt+K, the shortcut does nothing.",
+			"notice": "This vault is a convenience feature and not a substitute for a professional, audited password manager."
+		},
+		"entries": {
+			"search": "Search name, username or URL",
+			"add": "New entry",
+			"empty": "No accounts saved yet.",
+			"emptyFiltered": "No entries match.",
+			"loadError": "Couldn't load the entries."
+		},
+		"filters": {
+			"all": "All",
+			"category": "Category",
+			"tag": "Tag",
+			"project": "Project"
+		},
+		"categories": {
+			"website": "Website",
+			"email": "Email",
+			"server": "Server",
+			"database": "Database",
+			"cloud": "Cloud",
+			"payment": "Payment",
+			"software": "Software",
+			"other": "Other",
+			"custom": "Custom…"
+		},
+		"row": {
+			"copyUsername": "Copy username",
+			"copyPassword": "Copy password",
+			"openUrl": "Open URL",
+			"edit": "Edit",
+			"delete": "Delete"
+		},
+		"delete": {
+			"title": "Delete this entry?",
+			"description": "“{{name}}” and its password history are deleted for good.",
+			"confirm": "Delete"
+		},
+		"dialog": {
+			"createTitle": "New entry",
+			"editTitle": "Edit entry",
+			"loading": "Loading…",
+			"name": "Name",
+			"category": "Category",
+			"customCategory": "Custom category",
+			"username": "Username",
+			"password": "Password",
+			"generate": "Generate",
+			"url": "URL",
+			"notes": "Notes (encrypted)",
+			"tags": "Tags",
+			"tagsHint": "Separate with commas, up to 10",
+			"project": "Project",
+			"noProject": "No project",
+			"autoTypeSubmit": "Press Enter after auto-type",
+			"history": "Previous passwords",
+			"historyChangedAt": "Replaced {{date}}",
+			"historyCopy": "Copy",
+			"save": "Save",
+			"saving": "Encrypting…",
+			"problems": {
+				"nameRequired": "Enter a name.",
+				"categoryRequired": "Enter a custom category.",
+				"urlInvalid": "Use an http or https URL without a username or password in it.",
+				"tooManyTags": "Use at most {{max}} tags.",
+				"tagTooLong": "Each tag can have at most {{length}} characters."
+			}
+		},
+		"generator": {
+			"title": "Password generator",
+			"length": "Length {{length}}",
+			"upper": "A–Z",
+			"lower": "a–z",
+			"digits": "0–9",
+			"symbols": "Symbols",
+			"regenerate": "Regenerate",
+			"use": "Use this password"
+		},
+		"toast": {
+			"usernameCopied": "Username copied",
+			"passwordCopied": "Password copied",
+			"clearHint": "Cleared from the clipboard in 30 seconds",
+			"copyFailed": "Couldn't copy to the clipboard.",
+			"decryptFailed": "Couldn't decrypt this entry. Unlock the vault and try again.",
+			"saved": "Entry saved",
+			"saveFailed": "Couldn't save the entry.",
+			"deleted": "Entry deleted",
+			"deleteFailed": "Couldn't delete the entry.",
+			"openFailed": "Couldn't open the URL."
+		},
+		"autoType": {
+			"title": "Auto-type",
+			"target": "Type into: {{title}}",
+			"untitled": "(untitled window)",
+			"search": "Search entries",
+			"choose": "Choose an entry",
+			"empty": "No entries in this workspace.",
+			"confirm": "Type into: {{title}}",
+			"success": "Typed into the window",
+			"failed": "Auto-type failed",
+			"notSetUp": "Set up the password vault under Assets first.",
+			"noWorkspace": "Open a workspace first."
 		}
 	}
 }

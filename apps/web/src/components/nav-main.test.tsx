@@ -42,12 +42,17 @@ describe("NavMain", () => {
     const labels = screen
       .getAllByRole("button")
       .map((button) => button.textContent);
-    expect(labels).toEqual(["首页", "随手记", "我的任务"]);
+    expect(labels).toEqual(["首页", "随手记", "资产管理", "我的任务"]);
     expect(screen.queryByText("收件箱")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "随手记" }));
     expect(m.navigate).toHaveBeenCalledWith({
       to: "/dashboard/workspace/w1/quick-notes",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "资产管理" }));
+    expect(m.navigate).toHaveBeenCalledWith({
+      to: "/dashboard/workspace/w1/assets",
     });
   });
 });

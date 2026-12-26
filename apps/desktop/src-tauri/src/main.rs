@@ -1,16 +1,24 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod auto_type;
+mod auto_type_requests;
 mod close_behavior;
 mod desktop_runtime;
 mod desktop_settings;
+mod external_url;
+mod input_plan;
 mod local_api;
 mod mail_tooltip;
 mod mail_unread;
+mod open_url;
 mod reminder_notifier;
 mod reminders;
 #[cfg(windows)]
 mod session_end;
 mod tray;
+#[cfg(windows)]
+mod win_input;
+mod window_title;
 
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
@@ -358,6 +366,15 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         // Used from Rust only (task reminders), so no capability is needed.
         .plugin(tauri_plugin_notification::init())
+        // Used from Rust only (the auto-type hotkey); the web page gets no
+        // global-shortcut permission.
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        // Allowed only for the local web app (capabilities/local-web.json).
+        .invoke_handler(tauri::generate_handler![
+            auto_type::auto_type,
+            auto_type::cancel_auto_type,
+            open_url::open_external_url,
+        ])
         .manage(Mutex::new(SidecarState {
             stdin: None,
             child: None,
@@ -380,6 +397,7 @@ fn main() {
             let log_path = data_dir.join("sidecar.log");
             handle.manage(DesktopRuntime::new(data_dir.clone()));
             let _ = tray::setup_tray(&handle);
+            auto_type::register_hotkey(&handle);
 
             // The window starts hidden (tauri.conf.json) so an autostart
             // launch stays in the tray.

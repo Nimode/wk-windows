@@ -12176,6 +12176,9 @@
 						"quickNotes": {
 							"type": "string"
 						},
+						"assets": {
+							"type": "string"
+						},
 						"mail": {
 							"type": "string"
 						},
@@ -12200,6 +12203,7 @@
 						"backToBoard",
 						"home",
 						"quickNotes",
+						"assets",
 						"mail",
 						"mailExpand",
 						"mailCollapse",
@@ -23411,6 +23415,764 @@
 				"fromMail",
 				"toast"
 			]
+		},
+		"vault": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"title": {
+					"type": "string"
+				},
+				"loadError": {
+					"type": "string"
+				},
+				"tabs": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"label": {
+							"type": "string"
+						},
+						"credentials": {
+							"type": "string"
+						}
+					},
+					"required": ["label", "credentials"]
+				},
+				"status": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"locked": {
+							"type": "string"
+						},
+						"unlocked": {
+							"type": "string"
+						},
+						"lockNow": {
+							"type": "string"
+						}
+					},
+					"required": ["locked", "unlocked", "lockNow"]
+				},
+				"password": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"show": {
+							"type": "string"
+						},
+						"hide": {
+							"type": "string"
+						}
+					},
+					"required": ["show", "hide"]
+				},
+				"fields": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"masterPassword": {
+							"type": "string"
+						},
+						"currentPassword": {
+							"type": "string"
+						},
+						"newPassword": {
+							"type": "string"
+						},
+						"confirmPassword": {
+							"type": "string"
+						},
+						"tooShort": {
+							"type": "string"
+						},
+						"mismatch": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"masterPassword",
+						"currentPassword",
+						"newPassword",
+						"confirmPassword",
+						"tooShort",
+						"mismatch"
+					]
+				},
+				"strength": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"label": {
+							"type": "string"
+						},
+						"veryWeak": {
+							"type": "string"
+						},
+						"weak": {
+							"type": "string"
+						},
+						"fair": {
+							"type": "string"
+						},
+						"strong": {
+							"type": "string"
+						},
+						"veryStrong": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"label",
+						"veryWeak",
+						"weak",
+						"fair",
+						"strong",
+						"veryStrong"
+					]
+				},
+				"setup": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"warning": {
+							"type": "string"
+						},
+						"submit": {
+							"type": "string"
+						},
+						"pending": {
+							"type": "string"
+						},
+						"failed": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"title",
+						"description",
+						"warning",
+						"submit",
+						"pending",
+						"failed"
+					]
+				},
+				"recovery": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"codeLabel": {
+							"type": "string"
+						},
+						"copy": {
+							"type": "string"
+						},
+						"copied": {
+							"type": "string"
+						},
+						"confirm": {
+							"type": "string"
+						},
+						"continue": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"title",
+						"description",
+						"codeLabel",
+						"copy",
+						"copied",
+						"confirm",
+						"continue"
+					]
+				},
+				"unlock": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"submit": {
+							"type": "string"
+						},
+						"pending": {
+							"type": "string"
+						},
+						"wrong": {
+							"type": "string"
+						},
+						"failed": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"title",
+						"description",
+						"submit",
+						"pending",
+						"wrong",
+						"failed"
+					]
+				},
+				"reset": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"code": {
+							"type": "string"
+						},
+						"incomplete": {
+							"type": "string"
+						},
+						"wrong": {
+							"type": "string"
+						},
+						"failed": {
+							"type": "string"
+						},
+						"submit": {
+							"type": "string"
+						},
+						"pending": {
+							"type": "string"
+						},
+						"done": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"title",
+						"description",
+						"code",
+						"incomplete",
+						"wrong",
+						"failed",
+						"submit",
+						"pending",
+						"done"
+					]
+				},
+				"change": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"submit": {
+							"type": "string"
+						},
+						"pending": {
+							"type": "string"
+						},
+						"done": {
+							"type": "string"
+						},
+						"failed": {
+							"type": "string"
+						}
+					},
+					"required": ["submit", "pending", "done", "failed"]
+				},
+				"newCode": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"description": {
+							"type": "string"
+						},
+						"submit": {
+							"type": "string"
+						},
+						"pending": {
+							"type": "string"
+						},
+						"done": {
+							"type": "string"
+						},
+						"failed": {
+							"type": "string"
+						}
+					},
+					"required": ["description", "submit", "pending", "done", "failed"]
+				},
+				"settings": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"changePassword": {
+							"type": "string"
+						},
+						"resetWithRecovery": {
+							"type": "string"
+						},
+						"newRecoveryCode": {
+							"type": "string"
+						},
+						"security": {
+							"type": "string"
+						},
+						"autoLock": {
+							"type": "string"
+						},
+						"autoType": {
+							"type": "string"
+						},
+						"notice": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"title",
+						"changePassword",
+						"resetWithRecovery",
+						"newRecoveryCode",
+						"security",
+						"autoLock",
+						"autoType",
+						"notice"
+					]
+				},
+				"entries": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"search": {
+							"type": "string"
+						},
+						"add": {
+							"type": "string"
+						},
+						"empty": {
+							"type": "string"
+						},
+						"emptyFiltered": {
+							"type": "string"
+						},
+						"loadError": {
+							"type": "string"
+						}
+					},
+					"required": ["search", "add", "empty", "emptyFiltered", "loadError"]
+				},
+				"filters": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"all": {
+							"type": "string"
+						},
+						"category": {
+							"type": "string"
+						},
+						"tag": {
+							"type": "string"
+						},
+						"project": {
+							"type": "string"
+						}
+					},
+					"required": ["all", "category", "tag", "project"]
+				},
+				"categories": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"website": {
+							"type": "string"
+						},
+						"email": {
+							"type": "string"
+						},
+						"server": {
+							"type": "string"
+						},
+						"database": {
+							"type": "string"
+						},
+						"cloud": {
+							"type": "string"
+						},
+						"payment": {
+							"type": "string"
+						},
+						"software": {
+							"type": "string"
+						},
+						"other": {
+							"type": "string"
+						},
+						"custom": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"website",
+						"email",
+						"server",
+						"database",
+						"cloud",
+						"payment",
+						"software",
+						"other",
+						"custom"
+					]
+				},
+				"row": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"copyUsername": {
+							"type": "string"
+						},
+						"copyPassword": {
+							"type": "string"
+						},
+						"openUrl": {
+							"type": "string"
+						},
+						"edit": {
+							"type": "string"
+						},
+						"delete": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"copyUsername",
+						"copyPassword",
+						"openUrl",
+						"edit",
+						"delete"
+					]
+				},
+				"delete": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"confirm": {
+							"type": "string"
+						}
+					},
+					"required": ["title", "description", "confirm"]
+				},
+				"dialog": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"createTitle": {
+							"type": "string"
+						},
+						"editTitle": {
+							"type": "string"
+						},
+						"loading": {
+							"type": "string"
+						},
+						"name": {
+							"type": "string"
+						},
+						"category": {
+							"type": "string"
+						},
+						"customCategory": {
+							"type": "string"
+						},
+						"username": {
+							"type": "string"
+						},
+						"password": {
+							"type": "string"
+						},
+						"generate": {
+							"type": "string"
+						},
+						"url": {
+							"type": "string"
+						},
+						"notes": {
+							"type": "string"
+						},
+						"tags": {
+							"type": "string"
+						},
+						"tagsHint": {
+							"type": "string"
+						},
+						"project": {
+							"type": "string"
+						},
+						"noProject": {
+							"type": "string"
+						},
+						"autoTypeSubmit": {
+							"type": "string"
+						},
+						"history": {
+							"type": "string"
+						},
+						"historyChangedAt": {
+							"type": "string"
+						},
+						"historyCopy": {
+							"type": "string"
+						},
+						"save": {
+							"type": "string"
+						},
+						"saving": {
+							"type": "string"
+						},
+						"problems": {
+							"type": "object",
+							"additionalProperties": false,
+							"properties": {
+								"nameRequired": {
+									"type": "string"
+								},
+								"categoryRequired": {
+									"type": "string"
+								},
+								"urlInvalid": {
+									"type": "string"
+								},
+								"tooManyTags": {
+									"type": "string"
+								},
+								"tagTooLong": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"nameRequired",
+								"categoryRequired",
+								"urlInvalid",
+								"tooManyTags",
+								"tagTooLong"
+							]
+						}
+					},
+					"required": [
+						"createTitle",
+						"editTitle",
+						"loading",
+						"name",
+						"category",
+						"customCategory",
+						"username",
+						"password",
+						"generate",
+						"url",
+						"notes",
+						"tags",
+						"tagsHint",
+						"project",
+						"noProject",
+						"autoTypeSubmit",
+						"history",
+						"historyChangedAt",
+						"historyCopy",
+						"save",
+						"saving",
+						"problems"
+					]
+				},
+				"generator": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"length": {
+							"type": "string"
+						},
+						"upper": {
+							"type": "string"
+						},
+						"lower": {
+							"type": "string"
+						},
+						"digits": {
+							"type": "string"
+						},
+						"symbols": {
+							"type": "string"
+						},
+						"regenerate": {
+							"type": "string"
+						},
+						"use": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"title",
+						"length",
+						"upper",
+						"lower",
+						"digits",
+						"symbols",
+						"regenerate",
+						"use"
+					]
+				},
+				"toast": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"usernameCopied": {
+							"type": "string"
+						},
+						"passwordCopied": {
+							"type": "string"
+						},
+						"clearHint": {
+							"type": "string"
+						},
+						"copyFailed": {
+							"type": "string"
+						},
+						"decryptFailed": {
+							"type": "string"
+						},
+						"saved": {
+							"type": "string"
+						},
+						"saveFailed": {
+							"type": "string"
+						},
+						"deleted": {
+							"type": "string"
+						},
+						"deleteFailed": {
+							"type": "string"
+						},
+						"openFailed": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"usernameCopied",
+						"passwordCopied",
+						"clearHint",
+						"copyFailed",
+						"decryptFailed",
+						"saved",
+						"saveFailed",
+						"deleted",
+						"deleteFailed",
+						"openFailed"
+					]
+				},
+				"autoType": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"target": {
+							"type": "string"
+						},
+						"untitled": {
+							"type": "string"
+						},
+						"search": {
+							"type": "string"
+						},
+						"choose": {
+							"type": "string"
+						},
+						"empty": {
+							"type": "string"
+						},
+						"confirm": {
+							"type": "string"
+						},
+						"success": {
+							"type": "string"
+						},
+						"failed": {
+							"type": "string"
+						},
+						"notSetUp": {
+							"type": "string"
+						},
+						"noWorkspace": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"title",
+						"target",
+						"untitled",
+						"search",
+						"choose",
+						"empty",
+						"confirm",
+						"success",
+						"failed",
+						"notSetUp",
+						"noWorkspace"
+					]
+				}
+			},
+			"required": [
+				"title",
+				"loadError",
+				"tabs",
+				"status",
+				"password",
+				"fields",
+				"strength",
+				"setup",
+				"recovery",
+				"unlock",
+				"reset",
+				"change",
+				"newCode",
+				"settings",
+				"entries",
+				"filters",
+				"categories",
+				"row",
+				"delete",
+				"dialog",
+				"generator",
+				"toast",
+				"autoType"
+			]
 		}
 	},
 	"required": [
@@ -23429,6 +24191,7 @@
 		"landing",
 		"mobile",
 		"mail",
-		"quickNotes"
+		"quickNotes",
+		"vault"
 	]
 }

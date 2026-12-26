@@ -3,20 +3,9 @@
 // through Tauri's IPC. Allowed commands are listed in
 // apps/desktop/src-tauri/capabilities/local-web.json.
 
-type TauriInternals = {
-  invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
-};
+import { getTauriInternals } from "./tauri-internals";
 
 const WINDOW_LABEL = "main";
-
-function getTauriInternals(): TauriInternals | null {
-  if (typeof window === "undefined") return null;
-  const internals = (
-    window as unknown as { __TAURI_INTERNALS__?: TauriInternals }
-  ).__TAURI_INTERNALS__;
-  if (!internals || typeof internals.invoke !== "function") return null;
-  return internals;
-}
 
 export function isDesktopShell(): boolean {
   return getTauriInternals() !== null;

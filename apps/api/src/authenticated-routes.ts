@@ -34,6 +34,7 @@ import tangledIntegration from "./tangled-integration";
 import telegramIntegration from "./telegram-integration";
 import timeEntry from "./time-entry";
 import user from "./user";
+import vault from "./vault";
 import workflowRule from "./workflow-rule";
 import workspace from "./workspace";
 import { requireIntegrationProviderEnabled } from "./instance-settings/require-integration-provider-enabled";
@@ -53,6 +54,7 @@ export function registerAuthenticatedRoutes(api: OpenAPIHono<ApiEnvironment>) {
   const mailApi = api.route("/mail", mail);
   const notificationApi = api.route("/notification", notification);
   const quickNoteApi = api.route("/quick-note", quickNote);
+  const vaultApi = api.route("/vault", vault);
   const notificationPreferencesApi = api.route(
     "/notification-preferences",
     notificationPreferences,
@@ -127,6 +129,7 @@ export function registerAuthenticatedRoutes(api: OpenAPIHono<ApiEnvironment>) {
     mailApi,
     notificationApi,
     quickNoteApi,
+    vaultApi,
     notificationPreferencesApi,
     searchApi,
     integrationSyncApi,

@@ -10,6 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::menu::CheckMenuItem;
 use tauri::Wry;
 
+use crate::auto_type_requests::PendingTargets;
 use crate::desktop_settings::{self, CloseAction, DesktopSettings};
 
 pub struct TrayCheckItems {
@@ -26,6 +27,8 @@ pub struct DesktopRuntime {
     pub settings: Mutex<DesktopSettings>,
     pub close_prompt_open: AtomicBool,
     pub tray_items: Mutex<Option<TrayCheckItems>>,
+    /// Windows the auto-type hotkey was pressed in, by request id.
+    pub auto_type_targets: Mutex<PendingTargets>,
 }
 
 impl DesktopRuntime {
@@ -38,6 +41,7 @@ impl DesktopRuntime {
             settings: Mutex::new(settings),
             close_prompt_open: AtomicBool::new(false),
             tray_items: Mutex::new(None),
+            auto_type_targets: Mutex::new(PendingTargets::default()),
         }
     }
 
@@ -88,7 +92,7 @@ impl DesktopRuntime {
 
 /// 256 bits from the OS-seeded hasher keys. Only another local process could
 /// use the token, and it already reaches the sidecar's port anyway.
-fn random_token() -> String {
+pub fn random_token() -> String {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|elapsed| elapsed.as_nanos())
